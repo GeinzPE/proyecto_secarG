@@ -11,7 +11,9 @@ import {
   where,
 } from "firebase/firestore";
 import { auth, db } from "../db/db.js";
+import { BannerVista, usePermisos } from "../hooks/usePermisos.jsx";
 import "../assets/style/dashboard.css";
+import "../assets/style/permisos.css";
 
 /* ---------- Perfil: nombre y rol desde la colección "usuarios" ---------- */
 
@@ -148,6 +150,8 @@ const IconSalir = (p) => (
 );
 
 /* ---------- Secciones ---------- */
+// "permiso" es la clave que se consulta con puede(...) del hook usePermisos.
+// Ajústalas si en usePermisos.jsx usas otros nombres.
 
 const SECCIONES = [
   {
@@ -156,6 +160,7 @@ const SECCIONES = [
     ruta: "/combustible",
     tono: "fuel",
     Icono: IconGota,
+    permiso: "combustible",
   },
   {
     title: "Vehículos",
@@ -163,6 +168,7 @@ const SECCIONES = [
     ruta: "/Vehículos",
     tono: "car",
     Icono: IconCamion,
+    permiso: "vehiculos",
   },
   {
     title: "Trabajadores",
@@ -170,6 +176,7 @@ const SECCIONES = [
     ruta: "/trabajadores",
     tono: "people",
     Icono: IconPersonas,
+    permiso: "trabajadores",
   },
   {
     title: "Productos",
@@ -177,6 +184,7 @@ const SECCIONES = [
     ruta: "/productos",
     tono: "box",
     Icono: IconCaja,
+    permiso: "productos",
     pronto: true, // quita esta línea cuando exista la pantalla
   },
   {
@@ -185,6 +193,7 @@ const SECCIONES = [
     ruta: "/ventas",
     tono: "sales",
     Icono: IconVentas,
+    permiso: "ventas",
     pronto: true, // quita esta línea cuando exista la pantalla
   },
 ];
@@ -196,6 +205,9 @@ function Dashboard() {
   const [user, setUser] = useState(null);
   const [perfil, setPerfil] = useState(null);
   const [cargandoPerfil, setCargandoPerfil] = useState(true);
+
+  // esAdmin del hook se renombra para no chocar con la función esAdmin de arriba
+  const { puede, esAdmin: soyAdmin } = usePermisos();
 
   useEffect(() => {
     let vivo = true;
@@ -229,8 +241,13 @@ function Dashboard() {
   const rol = nombreDeRol(perfil?.rol);
   const admin = esAdmin(perfil?.rol);
 
+  // Solo se muestran las tarjetas permitidas
+  const visibles = SECCIONES.filter((s) => puede(s.permiso));
+
   return (
     <div className="dash-page">
+      <BannerVista />
+
       <header className="dash-topbar">
         <div className="dash-brand">
           <span className="dash-mark">
@@ -250,6 +267,18 @@ function Dashboard() {
               </span>
             )
           )}
+
+          {soyAdmin && (
+            <button
+              type="button"
+              className="dash-logout"
+              onClick={() => navigate("/permisos")}
+            >
+              <IconEscudo size={16} />
+              <span>Permisos</span>
+            </button>
+          )}
+
           <button type="button" className="dash-logout" onClick={cerrarSesion}>
             <IconSalir size={16} />
             <span>Cerrar sesión</span>
@@ -287,7 +316,7 @@ function Dashboard() {
         <p className="dash-section-label">Accesos rápidos</p>
 
         <div className="dash-grid">
-          {SECCIONES.map((s) => (
+          {visibles.map((s) => (
             <button
               type="button"
               key={s.title}

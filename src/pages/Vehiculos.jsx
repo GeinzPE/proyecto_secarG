@@ -2,8 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   addDoc,
-  arrayRemove,
-  arrayUnion,
   collection,
   deleteDoc,
   doc,
@@ -83,10 +81,14 @@ const PESO = { vigente: 0, pronto: 1, vencido: 2 };
 
 const avisoDe = (v) => (Number.isFinite(v.avisar_dias) ? v.avisar_dias : AVISO_DEFECTO);
 
-// Estados del SOAT y de la carreta (si lleva)
+/* Estados del vehículo, siempre en este orden:
+   [0] SOAT  ·  [1] Circulación  ·  [2] Circulación de la carreta (solo si lleva) */
 const estadosDe = (v) => {
   const aviso = avisoDe(v);
-  const lista = [estadoFecha(aFecha(v.soat_vencimiento), aviso)];
+  const lista = [
+    estadoFecha(aFecha(v.soat_vencimiento), aviso),
+    estadoFecha(aFecha(v.circulacion_vencimiento), aviso),
+  ];
   if (v.carreta?.activo) lista.push(estadoFecha(aFecha(v.carreta.vencimiento), aviso));
   return lista;
 };
@@ -105,10 +107,10 @@ const FORM_VACIO = {
   placa: "",
   chofer: "",
   soat: "",
-  herramientas: [],
+  circulacion: "",
   carreta: false,
   carretaPlaca: "",
-  carretaVence: "",
+  carretaVence: "", // vencimiento de la circulación de la carreta
   avisar: String(AVISO_DEFECTO),
 };
 
@@ -254,7 +256,7 @@ function SelectorChofer({ value, opciones, onChange }) {
         <ul className="vh-select-list" role="listbox">
           {opciones.length === 0 ? (
             <li className="vh-select-empty">
-              No hay trabajadores con rol Trabajador. Agrégalos en la pantalla de Trabajadores.
+              No hay choferes registrados. Agrégalos en Trabajadores con el tipo "Chofer".
             </li>
           ) : (
             opciones.map((nombre) => (
@@ -281,80 +283,7 @@ function SelectorChofer({ value, opciones, onChange }) {
   );
 }
 
-/* ---------- Herramientas (formulario y tarjetas) ---------- */
-
-function Herramientas({ items, onAdd, onRemove, disabled, compacto }) {
-  const [texto, setTexto] = useState("");
-  const [abierto, setAbierto] = useState(!compacto);
-
-  const enviar = () => {
-    const v = texto.trim();
-    if (!v) return;
-    onAdd(v);
-    setTexto("");
-  };
-
-  return (
-    <div className="vh-tools">
-      <div className="vh-chips">
-        {items.length === 0 && <span className="vh-none">Sin herramientas</span>}
-        {items.map((h) => (
-          <span className="vh-chip" key={h}>
-            {h}
-            <button
-              type="button"
-              onClick={() => onRemove(h)}
-              disabled={disabled}
-              aria-label={`Quitar ${h}`}
-            >
-              <IconCerrar size={12} />
-            </button>
-          </span>
-        ))}
-        {compacto && !abierto && (
-          <button
-            type="button"
-            className="vh-chip-add"
-            onClick={() => setAbierto(true)}
-            disabled={disabled}
-          >
-            <IconMas size={13} />
-            Herramienta
-          </button>
-        )}
-      </div>
-
-      {abierto && (
-        <div className="vh-tool-add">
-          <input
-            type="text"
-            placeholder="Ej. Gata, llave de ruedas"
-            value={texto}
-            autoFocus={compacto}
-            disabled={disabled}
-            onChange={(e) => setTexto(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                enviar();
-              }
-              if (e.key === "Escape" && compacto) {
-                e.stopPropagation();
-                setAbierto(false);
-                setTexto("");
-              }
-            }}
-          />
-          <button type="button" onClick={enviar} disabled={disabled}>
-            Agregar
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/* ---------- Documento (SOAT / carreta) con barra de tiempo restante ---------- */
+/* ---------- Documento (SOAT / circulación) con barra de tiempo restante ---------- */
 
 function Documento({ nombre, placa, fecha, estado }) {
   return (
@@ -393,7 +322,7 @@ function Veiculos() {
   const [filtro, setFiltro] = useState("todos");
   const [ventanaId, setVentanaId] = useState("todas");
 
-  // Vehículos y trabajadores en tiempo real (espera a que Firebase restaure la sesión)
+  // Vehículos y choferes en tiempo real (espera a que Firebase restaure la sesión)
   useEffect(() => {
     let stops = [];
 
@@ -437,10 +366,10 @@ function Veiculos() {
         )
       );
 
-      // Solo los trabajadores con rol "trabajador" aparecen como choferes
+      // Solo los trabajadores de tipo "chofer" aparecen para asignar a un vehículo
       stops.push(
         onSnapshot(
-          query(collection(db, "usuarios"), where("rol", "==", "trabajador")),
+          query(collection(db, "trabajadores"), where("cargo", "==", "chofer")),
           (snap) => {
             const nombres = [...new Set(snap.docs.map((d) => d.data().nombre).filter(Boolean))];
             setChoferes(nombres.sort((a, b) => a.localeCompare(b, "es")));
@@ -480,7 +409,7 @@ function Veiculos() {
       placa: v.placa || "",
       chofer: v.chofer || "",
       soat: aInput(aFecha(v.soat_vencimiento)),
-      herramientas: v.herramientas || [],
+      circulacion: aInput(aFecha(v.circulacion_vencimiento)),
       carreta: !!v.carreta?.activo,
       carretaPlaca: v.carreta?.placa || "",
       carretaVence: aInput(aFecha(v.carreta?.vencimiento)),
@@ -501,10 +430,11 @@ function Veiculos() {
 
     if (!form.chofer) e.chofer = "Elige un chofer";
     if (!form.soat) e.soat = "Elige el vencimiento del SOAT";
+    if (!form.circulacion) e.circulacion = "Elige el vencimiento de la circulación";
 
     if (form.carreta) {
       if (form.carretaPlaca.trim().length < 6) e.carretaPlaca = "Escribe la placa de la carreta";
-      if (!form.carretaVence) e.carretaVence = "Elige el vencimiento de la carreta";
+      if (!form.carretaVence) e.carretaVence = "Elige el vencimiento de la circulación de la carreta";
     }
 
     const av = Number(form.avisar);
@@ -520,6 +450,7 @@ function Veiculos() {
 
     const aviso = Number(form.avisar);
 
+    // La carreta solo tiene circulación (guardada en carreta.vencimiento)
     const carreta = form.carreta
       ? {
           activo: true,
@@ -532,8 +463,8 @@ function Veiculos() {
     const datos = {
       placa: form.placa.trim(),
       chofer: form.chofer,
-      herramientas: form.herramientas,
       soat_vencimiento: Timestamp.fromDate(deInput(form.soat)),
+      circulacion_vencimiento: Timestamp.fromDate(deInput(form.circulacion)),
       carreta,
       avisar_dias: aviso,
     };
@@ -552,22 +483,6 @@ function Veiculos() {
     if (editando === v.id) cerrarPanel();
     deleteDoc(doc(db, COLECCION, v.id)).catch(alertar);
   };
-
-  // Herramientas dentro del formulario
-  const agregarAlForm = (nombre) => {
-    if (form.herramientas.some((h) => h.toLowerCase() === nombre.toLowerCase())) return;
-    cambiar("herramientas", [...form.herramientas, nombre]);
-  };
-  const quitarDelForm = (nombre) =>
-    cambiar("herramientas", form.herramientas.filter((h) => h !== nombre));
-
-  // Herramientas directamente desde la tarjeta
-  const agregarHerramienta = (v, nombre) => {
-    if ((v.herramientas || []).some((h) => h.toLowerCase() === nombre.toLowerCase())) return;
-    updateDoc(doc(db, COLECCION, v.id), { herramientas: arrayUnion(nombre) }).catch(alertar);
-  };
-  const quitarHerramienta = (v, nombre) =>
-    updateDoc(doc(db, COLECCION, v.id), { herramientas: arrayRemove(nombre) }).catch(alertar);
 
   // Vehículos con sus estados calculados
   const conEstado = useMemo(
@@ -649,7 +564,7 @@ function Veiculos() {
               Volver al panel
             </button>
             <h1>Vehículos</h1>
-            <p>Controla SOAT, carretas, choferes y herramientas de tu flota.</p>
+            <p>Controla SOAT, circulación, carretas y choferes de tu flota.</p>
           </div>
 
           <button type="button" className="vh-btn vh-btn-primary" onClick={abrirNuevo}>
@@ -775,12 +690,18 @@ function Veiculos() {
                         estado={v.estados[0]}
                       />
 
+                      <Documento
+                        nombre="Circulación"
+                        fecha={aFecha(v.circulacion_vencimiento)}
+                        estado={v.estados[1]}
+                      />
+
                       {lleva ? (
                         <Documento
-                          nombre="Carreta"
+                          nombre="Circulación carreta"
                           placa={v.carreta.placa}
                           fecha={aFecha(v.carreta.vencimiento)}
-                          estado={v.estados[1]}
+                          estado={v.estados[2]}
                         />
                       ) : (
                         <div className="vh-doc is-none">
@@ -794,14 +715,6 @@ function Veiculos() {
                       <IconCampana size={16} />
                       Aviso {textoDias(avisoDe(v))} antes de que venza
                     </p>
-
-                    <Herramientas
-                      compacto
-                      items={v.herramientas || []}
-                      disabled={v.pendiente}
-                      onAdd={(n) => agregarHerramienta(v, n)}
-                      onRemove={(n) => quitarHerramienta(v, n)}
-                    />
                   </div>
 
                   <div className="vh-card-foot">
@@ -894,11 +807,22 @@ function Veiculos() {
               {errores.soat && <span className="vh-error">{errores.soat}</span>}
             </div>
 
-            {/* Carreta */}
+            <div className={`vh-field ${errores.circulacion ? "has-error" : ""}`}>
+              <label htmlFor="circulacion">Vencimiento de la circulación</label>
+              <input
+                id="circulacion"
+                type="date"
+                value={form.circulacion}
+                onChange={(e) => cambiar("circulacion", e.target.value)}
+              />
+              {errores.circulacion && <span className="vh-error">{errores.circulacion}</span>}
+            </div>
+
+            {/* Carreta (solo circulación) */}
             <div className="vh-switch-row">
               <div>
                 <strong>Lleva carreta</strong>
-                <small>Agrega su placa y su vencimiento</small>
+                <small>Agrega su placa y el vencimiento de su circulación</small>
               </div>
               <button
                 type="button"
@@ -928,7 +852,7 @@ function Veiculos() {
                 </div>
 
                 <div className={`vh-field ${errores.carretaVence ? "has-error" : ""}`}>
-                  <label htmlFor="carretaVence">Vencimiento de la carreta</label>
+                  <label htmlFor="carretaVence">Vencimiento de la circulación de la carreta</label>
                   <input
                     id="carretaVence"
                     type="date"
@@ -972,19 +896,10 @@ function Veiculos() {
                 <span className="vh-error">{errores.avisar}</span>
               ) : (
                 <small className="vh-help">
-                  Cuando falten {form.avisar || "…"} días o menos para el SOAT o la carreta, el
-                  vehículo pasa a "Por vencer".
+                  Cuando falten {form.avisar || "…"} días o menos para el SOAT o las circulaciones,
+                  el vehículo pasa a "Por vencer".
                 </small>
               )}
-            </div>
-
-            <div className="vh-field">
-              <label>Herramientas</label>
-              <Herramientas
-                items={form.herramientas}
-                onAdd={agregarAlForm}
-                onRemove={quitarDelForm}
-              />
             </div>
           </div>
 

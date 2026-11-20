@@ -1,0 +1,637 @@
+/* formuser.css — Secar G S.A.C. */
+/* Importar desde FormUser.jsx: import "../assets/style/formuser.css" */
+
+html, body, #root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100vh;
+  display: block;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.fu-page {
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  font-family: Arial, Helvetica, sans-serif;
+  color: #14161d;
+  background:
+    radial-gradient(ellipse 700px 380px at 50% -80px, rgba(201, 162, 75, 0.16), transparent 70%),
+    #f6f5f1;
+}
+
+.fu-center {
+  align-items: center;
+  justify-content: center;
+}
+
+/* ───────────── Barra superior ───────────── */
+.fu-top {
+  display: flex;
+  align-items: center;
+  padding: 22px 32px;
+}
+
+.fu-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.fu-mark {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 17px;
+  color: #14161d;
+  background: linear-gradient(135deg, #d9b673, #a9793f);
+  box-shadow: 0 8px 22px -8px rgba(169, 121, 63, 0.7);
+}
+
+.fu-company {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.fu-company strong {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.fu-company span {
+  margin-top: 3px;
+  font-size: 10.5px;
+  letter-spacing: 2.4px;
+  text-transform: uppercase;
+  color: #a9793f;
+}
+
+/* ───────────── Tarjeta ───────────── */
+.fu-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 20px 32px;
+}
+
+.fu-card {
+  width: 100%;
+  max-width: 560px;
+  padding: 36px 36px 28px;
+  background: #ffffff;
+  border: 1px solid #e6e3da;
+  border-radius: 24px;
+  box-shadow: 0 30px 60px -30px rgba(20, 22, 29, 0.25), 0 2px 6px rgba(20, 22, 29, 0.04);
+  animation: fu-rise 0.5s ease both;
+}
+
+.fu-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.fu-avatar {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 700;
+  color: #14161d;
+  background: linear-gradient(135deg, #e6cf9f, #c9a24b);
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px #e6e3da;
+}
+
+.fu-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.fu-eyebrow {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: #a9793f;
+}
+
+.fu-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.fu-sub {
+  margin: 18px 0 26px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: #6b6f78;
+}
+
+/* ───────────── Campos ───────────── */
+.fu-field {
+  margin-bottom: 18px;
+  min-width: 0;
+}
+
+.fu-field label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #3a3d46;
+}
+
+.fu-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.fu-field input {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 16px; /* 16px evita el zoom automático en iPhone */
+  color: #14161d;
+  background: #fff;
+  border: 1px solid #d8d4c9;
+  border-radius: 12px;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.fu-field input::placeholder {
+  color: #a3a6ae;
+}
+
+.fu-field input:hover:not(:disabled):not([readonly]) {
+  border-color: #bdb8a8;
+}
+
+.fu-field input:focus {
+  border-color: #c9a24b;
+  box-shadow: 0 0 0 4px rgba(201, 162, 75, 0.2);
+}
+
+.fu-field input:disabled {
+  background: #f6f5f1;
+  cursor: not-allowed;
+}
+
+.fu-field input.fu-invalid {
+  border-color: #d4574f;
+  box-shadow: 0 0 0 4px rgba(212, 87, 79, 0.12);
+}
+
+.fu-error {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  color: #b23a32;
+  animation: fu-rise 0.2s ease both;
+}
+
+/* Correo solo lectura */
+.fu-readonly {
+  position: relative;
+}
+
+.fu-readonly input {
+  padding-right: 42px;
+  color: #6b6f78;
+  background: #f6f5f1;
+  cursor: default;
+}
+
+.fu-readonly input:focus {
+  border-color: #d8d4c9;
+  box-shadow: none;
+}
+
+.fu-readonly-icon {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  transform: translateY(-50%);
+  display: flex;
+  color: #9a9ea8;
+}
+
+.fu-readonly-icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+/* ───────────── Roles ───────────── */
+.fu-roles {
+  margin: 6px 0 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+
+.fu-roles legend {
+  padding: 0;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #3a3d46;
+}
+
+.fu-roles-grid {
+  display: grid;
+  gap: 10px;
+}
+
+.fu-role {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  background: #fff;
+  border: 1px solid #d8d4c9;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.fu-role:hover:not(.is-locked) {
+  border-color: #bdb8a8;
+}
+
+.fu-role input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+
+.fu-role.is-active {
+  border-color: #c9a24b;
+  background: #fbf7ec;
+  box-shadow: 0 0 0 3px rgba(201, 162, 75, 0.18);
+}
+
+.fu-role:has(input:focus-visible) {
+  box-shadow: 0 0 0 4px rgba(201, 162, 75, 0.35);
+}
+
+.fu-role.is-locked {
+  background: #f6f5f1;
+  cursor: not-allowed;
+}
+
+.fu-role.is-locked input {
+  cursor: not-allowed;
+}
+
+.fu-role-icon {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  color: #a9793f;
+  background: rgba(201, 162, 75, 0.14);
+}
+
+.fu-role.is-locked .fu-role-icon {
+  color: #9a9ea8;
+  background: #ebe9e2;
+}
+
+.fu-role-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.fu-role-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.fu-role-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.fu-role.is-locked .fu-role-title {
+  color: #7d808a;
+}
+
+.fu-badge {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 999px;
+  color: #6b6f78;
+  background: #e6e3da;
+}
+
+.fu-role-desc {
+  font-size: 13px;
+  line-height: 1.4;
+  color: #6b6f78;
+}
+
+.fu-radio {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border: 2px solid #c9c5b8;
+  border-radius: 50%;
+  background: #fff;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.fu-role.is-active .fu-radio {
+  border-color: #a9793f;
+  box-shadow: inset 0 0 0 4px #fff, inset 0 0 0 10px #a9793f;
+}
+
+.fu-role.is-locked .fu-radio {
+  opacity: 0.4;
+}
+
+.fu-hint {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #8d9099;
+}
+
+/* ───────────── Avisos ───────────── */
+.fu-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 12px 10px 12px 14px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  animation: fu-rise 0.25s ease both;
+}
+
+.fu-notice-icon {
+  flex-shrink: 0;
+  display: flex;
+  margin-top: 1px;
+}
+
+.fu-notice-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.fu-notice-text {
+  flex: 1;
+}
+
+.fu-notice--error {
+  color: #9b2c2c;
+  background: #fdf0ee;
+  border-color: #f3cfca;
+}
+
+.fu-notice--info {
+  color: #6f5428;
+  background: #f6f0e1;
+  border-color: #e7dab9;
+}
+
+.fu-notice-close {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  color: inherit;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 6px !important;
+  opacity: 0.6;
+  cursor: pointer;
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+
+.fu-notice-close:hover {
+  opacity: 1;
+  background: rgba(0, 0, 0, 0.06) !important;
+}
+
+.fu-notice-close:focus-visible {
+  outline: 2px solid #c9a24b;
+  outline-offset: 1px;
+}
+
+.fu-notice-close svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* ───────────── Botones ───────────── */
+.fu-btn {
+  width: 100%;
+  margin-top: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 15px 20px;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: #f6f5f1 !important;
+  background: #14161d !important;
+  border: 1px solid #14161d !important;
+  border-radius: 12px !important;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.fu-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: #23262f !important;
+  box-shadow: 0 14px 28px -12px rgba(20, 22, 29, 0.55);
+}
+
+.fu-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.fu-btn:focus-visible {
+  outline: 3px solid rgba(201, 162, 75, 0.6);
+  outline-offset: 2px;
+}
+
+.fu-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.fu-link {
+  display: block;
+  margin: 14px auto 0;
+  padding: 8px 12px;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #6b6f78 !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 8px !important;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.fu-link:hover:not(:disabled) {
+  color: #a9793f !important;
+}
+
+.fu-link:focus-visible {
+  outline: 2px solid #c9a24b;
+  outline-offset: 2px;
+}
+
+.fu-link:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.fu-copy {
+  margin: 22px 0 0;
+  font-size: 12.5px;
+  color: #8d9099;
+}
+
+/* ───────────── Loader ───────────── */
+.fu-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  color: #6b6f78;
+  font-size: 14px;
+}
+
+.fu-loader p {
+  margin: 0;
+}
+
+.fu-spinner {
+  width: 26px;
+  height: 26px;
+  border: 3px solid #e1ddd0;
+  border-top-color: #a9793f;
+  border-radius: 50%;
+  animation: fu-spin 0.7s linear infinite;
+}
+
+.fu-spinner--light {
+  width: 16px;
+  height: 16px;
+  border-width: 2px;
+  border-color: rgba(246, 245, 241, 0.35);
+  border-top-color: #f6f5f1;
+}
+
+@keyframes fu-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes fu-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ───────────── Responsive ───────────── */
+@media (max-width: 560px) {
+  .fu-top {
+    padding: 18px 20px;
+  }
+
+  .fu-main {
+    padding: 4px 14px 24px;
+  }
+
+  .fu-card {
+    padding: 26px 20px 22px;
+    border-radius: 20px;
+  }
+
+  .fu-title {
+    font-size: 22px;
+  }
+
+  .fu-avatar {
+    width: 48px;
+    height: 48px;
+    font-size: 19px;
+  }
+
+  .fu-row {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .fu-role {
+    padding: 12px 14px;
+    gap: 12px;
+  }
+
+  .fu-role-icon {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .fu-spinner {
+    animation: fu-spin 1.5s linear infinite !important;
+  }
+}

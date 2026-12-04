@@ -15,13 +15,12 @@ import {
 import { onAuthStateChanged } from "firebase/auth";
 import { auth, db } from "../db/db.js";
 import "../assets/style/trabajadores.css";
-import "../assets/style/trabajadores-extra.css";
 
 /*
   Firestore
   ─────────
   trabajadores/{id}   nombre, dni, celular, cargo ("chofer" | "otro"), salario (null en choferes),
-                      vencimiento (contrato, "YYYY-MM-DD" o null), creado,
+                      creado,
                       herramientas: [{ id, nombre, fecha, devuelta, fechaDevolucion }]
   quincenas/{trabajadorId}_{AAAA-MM-Q1|Q2}
                       trabajadorId, anio, mes, q (1|2), clave, viajes, monto, actualizado
@@ -69,17 +68,6 @@ const fechaCorta = (texto) =>
     month: "short",
     year: "numeric",
   });
-
-const textoDias = (n) => `${n} ${n === 1 ? "día" : "días"}`;
-
-const estadoContrato = (vencimiento) => {
-  const restan = diasEntre(new Date(), leerFecha(vencimiento));
-  if (restan < 0)
-    return { tipo: "vencido", texto: `Venció hace ${textoDias(Math.abs(restan))}` };
-  if (restan === 0) return { tipo: "pronto", texto: "Vence hoy" };
-  if (restan <= 15) return { tipo: "pronto", texto: `Vence en ${textoDias(restan)}` };
-  return { tipo: "vigente", texto: `Vence en ${textoDias(restan)}` };
-};
 
 const iniciales = (nombre) =>
   nombre
@@ -131,7 +119,6 @@ const FORM_VACIO = {
   celular: "",
   cargo: "chofer",
   salario: "",
-  vencimiento: "",
   herramientas: [],
 };
 
@@ -212,6 +199,151 @@ function HerramientasChofer({ items, bloqueado, onAdd, onToggle, onRemove }) {
           Entregar
         </button>
       </div>
+    </div>
+  );
+}
+
+/* ---------- Editar trabajador ---------- */
+
+function ModalEditar({ trabajador, todos, onCerrar, onGuardar }) {
+  const chofer = trabajador.cargo === "chofer";
+  const [nombre, setNombre] = useState(trabajador.nombre || "");
+  const [dni, setDni] = useState(trabajador.dni || "");
+  const [celular, setCelular] = useState(trabajador.celular || "");
+  const [salario, setSalario] = useState(
+    trabajador.salario != null ? String(trabajador.salario) : ""
+  );
+  const [errores, setErrores] = useState({});
+
+  useEffect(() => {
+    const tecla = (e) => e.key === "Escape" && onCerrar();
+    document.addEventListener("keydown", tecla);
+    const previo = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", tecla);
+      document.body.style.overflow = previo;
+    };
+  }, [onCerrar]);
+
+  const limpiar = (campo) => setErrores((e) => ({ ...e, [campo]: "" }));
+
+  const enviar = (ev) => {
+    ev.preventDefault();
+
+    const e = {};
+    if (nombre.trim().length < 3) e.nombre = "Escribe el nombre completo";
+    if (dni.length !== 8) e.dni = "El DNI tiene 8 dígitos";
+    else if (todos.some((t) => t.id !== trabajador.id && t.dni === dni))
+      e.dni = "Este DNI ya está registrado";
+    if (celular.length !== 9) e.celular = "El celular tiene 9 dígitos";
+    if (!chofer && (!salario || Number(salario) <= 0))
+      e.salario = "Ingresa un salario válido";
+
+    setErrores(e);
+    if (Object.keys(e).length) return;
+
+    onGuardar({
+      nombre: nombre.trim(),
+      dni,
+      celular,
+      salario: chofer ? null : Number(salario),
+    });
+    onCerrar();
+  };
+
+  return (
+    <div className="tr-overlay" onMouseDown={(e) => e.target === e.currentTarget && onCerrar()}>
+      <form className="tr-modal" onSubmit={enviar} noValidate role="dialog" aria-modal="true">
+        <header className="tr-modal-head">
+          <div>
+            <h2>Editar trabajador</h2>
+            <p>{chofer ? "Chofer" : "Trabajador con sueldo fijo"}</p>
+          </div>
+          <button type="button" className="tr-modal-x" onClick={onCerrar} aria-label="Cerrar">
+            ×
+          </button>
+        </header>
+
+        <div className="tr-modal-body">
+          <div className={`tr-field ${errores.nombre ? "has-error" : ""}`}>
+            <label htmlFor="e-nombre">Nombre completo</label>
+            <input
+              id="e-nombre"
+              type="text"
+              value={nombre}
+              onChange={(e) => {
+                setNombre(e.target.value);
+                limpiar("nombre");
+              }}
+              autoFocus
+            />
+            {errores.nombre && <span className="tr-error">{errores.nombre}</span>}
+          </div>
+
+          <div className="tr-row">
+            <div className={`tr-field ${errores.dni ? "has-error" : ""}`}>
+              <label htmlFor="e-dni">DNI</label>
+              <input
+                id="e-dni"
+                type="text"
+                inputMode="numeric"
+                value={dni}
+                onChange={(e) => {
+                  setDni(e.target.value.replace(/\D/g, "").slice(0, 8));
+                  limpiar("dni");
+                }}
+              />
+              {errores.dni && <span className="tr-error">{errores.dni}</span>}
+            </div>
+
+            <div className={`tr-field ${errores.celular ? "has-error" : ""}`}>
+              <label htmlFor="e-celular">Celular</label>
+              <input
+                id="e-celular"
+                type="text"
+                inputMode="numeric"
+                value={celular}
+                onChange={(e) => {
+                  setCelular(e.target.value.replace(/\D/g, "").slice(0, 9));
+                  limpiar("celular");
+                }}
+              />
+              {errores.celular && <span className="tr-error">{errores.celular}</span>}
+            </div>
+          </div>
+
+          {!chofer && (
+            <div className={`tr-field ${errores.salario ? "has-error" : ""}`}>
+              <label htmlFor="e-salario">Salario mensual</label>
+              <div className="tr-money">
+                <span>S/</span>
+                <input
+                  id="e-salario"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={salario}
+                  onChange={(e) => {
+                    setSalario(e.target.value);
+                    limpiar("salario");
+                  }}
+                />
+              </div>
+              {errores.salario && <span className="tr-error">{errores.salario}</span>}
+            </div>
+          )}
+        </div>
+
+        <footer className="tr-modal-foot">
+          <button type="button" className="tr-btn-ghost" onClick={onCerrar}>
+            Cancelar
+          </button>
+          <button type="submit" className="tr-submit tr-submit-inline">
+            Guardar cambios
+          </button>
+        </footer>
+      </form>
     </div>
   );
 }
@@ -405,6 +537,7 @@ function Trabajadores() {
   const [filtroCargo, setFiltroCargo] = useState("todos");
   const [textoHerr, setTextoHerr] = useState("");
   const [modalId, setModalId] = useState(null);
+  const [editId, setEditId] = useState(null);
 
   const esChofer = form.cargo === "chofer";
 
@@ -497,27 +630,26 @@ function Trabajadores() {
     if (!esChofer && (!form.salario || Number(form.salario) <= 0))
       e.salario = "Ingresa un salario válido";
 
-    if (!form.vencimiento) {
-      if (!esChofer) e.vencimiento = "Elige la fecha de vencimiento";
-    } else if (diasEntre(new Date(), leerFecha(form.vencimiento)) < 0) {
-      e.vencimiento = "La fecha ya pasó";
-    }
-
     setErrores(e);
     return Object.keys(e).length === 0;
   };
 
   const guardar = (ev) => {
     ev.preventDefault();
+
+    if (!auth.currentUser) {
+      alert("Inicia sesión para agregar trabajadores.");
+      return;
+    }
     if (!validar()) return;
 
+    const formPrevio = form;
     const datos = {
       nombre: form.nombre.trim(),
       dni: form.dni,
       celular: form.celular,
       cargo: form.cargo,
       salario: esChofer ? null : Number(form.salario),
-      vencimiento: form.vencimiento || null,
       herramientas: esChofer ? form.herramientas.map(nuevaHerramienta) : [],
       creado: serverTimestamp(),
     };
@@ -525,8 +657,15 @@ function Trabajadores() {
     setForm({ ...FORM_VACIO, cargo: form.cargo });
     setTextoHerr("");
 
-    addDoc(collection(db, COL_TRABAJADORES), datos).catch(alertar);
+    addDoc(collection(db, COL_TRABAJADORES), datos).catch((err) => {
+      // si falla, se devuelve lo que se había escrito
+      setForm(formPrevio);
+      alertar(err);
+    });
   };
+
+  const editarTrabajador = (t, datos) =>
+    updateDoc(doc(db, COL_TRABAJADORES, t.id), datos).catch(alertar);
 
   const eliminar = (t) => {
     const sinDevolver = (t.herramientas || []).filter((h) => !h.devuelta);
@@ -603,6 +742,7 @@ function Trabajadores() {
   });
 
   const trabajadorModal = trabajadores.find((t) => t.id === modalId);
+  const trabajadorEditar = trabajadores.find((t) => t.id === editId);
 
   return (
     <div className="tr-page">
@@ -681,39 +821,24 @@ function Trabajadores() {
             </div>
           </div>
 
-          <div className="tr-row">
-            {!esChofer && (
-              <div className={`tr-field ${errores.salario ? "has-error" : ""}`}>
-                <label htmlFor="salario">Salario mensual</label>
-                <div className="tr-money">
-                  <span>S/</span>
-                  <input
-                    id="salario"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    placeholder="0.00"
-                    value={form.salario}
-                    onChange={(e) => cambiar("salario", e.target.value)}
-                  />
-                </div>
-                {errores.salario && <span className="tr-error">{errores.salario}</span>}
+          {!esChofer && (
+            <div className={`tr-field ${errores.salario ? "has-error" : ""}`}>
+              <label htmlFor="salario">Salario mensual</label>
+              <div className="tr-money">
+                <span>S/</span>
+                <input
+                  id="salario"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="0.00"
+                  value={form.salario}
+                  onChange={(e) => cambiar("salario", e.target.value)}
+                />
               </div>
-            )}
-
-            <div className={`tr-field ${errores.vencimiento ? "has-error" : ""}`}>
-              <label htmlFor="vencimiento">
-                {esChofer ? "Vence el contrato (opcional)" : "Vence el contrato"}
-              </label>
-              <input
-                id="vencimiento"
-                type="date"
-                value={form.vencimiento}
-                onChange={(e) => cambiar("vencimiento", e.target.value)}
-              />
-              {errores.vencimiento && <span className="tr-error">{errores.vencimiento}</span>}
+              {errores.salario && <span className="tr-error">{errores.salario}</span>}
             </div>
-          </div>
+          )}
 
           {esChofer && (
             <div className="tr-field">
@@ -818,7 +943,6 @@ function Trabajadores() {
                 // creado es null un instante mientras el servidor confirma la fecha
                 const ingreso = t.creado?.toDate ? t.creado.toDate() : new Date();
                 const dias = Math.max(0, diasEntre(ingreso, new Date()));
-                const contrato = t.vencimiento ? estadoContrato(t.vencimiento) : null;
 
                 const registros = porChofer.get(t.id) || [];
                 const r = chofer ? resumenChofer(registros) : null;
@@ -847,12 +971,6 @@ function Trabajadores() {
                       <p className="tr-meta">
                         {chofer ? "Paga por viajes, cada quincena" : `${dinero(t.salario)} al mes`}
                       </p>
-                      {contrato && (
-                        <p className={`tr-contrato is-${contrato.tipo}`}>
-                          <span className="tr-pulse" />
-                          {contrato.texto} ({fechaCorta(t.vencimiento)})
-                        </p>
-                      )}
                     </div>
 
                     {t.pendiente ? (
@@ -872,24 +990,45 @@ function Trabajadores() {
                       </div>
                     )}
 
-                    <button
-                      type="button"
-                      className="tr-delete"
-                      onClick={() => eliminar(t)}
-                      disabled={t.pendiente}
-                      aria-label={`Eliminar a ${t.nombre}`}
-                      title="Eliminar"
-                    >
-                      <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
-                        <path
-                          d="M5 6h10M8 6V4h4v2M6.5 6l.6 10h5.8l.6-10"
-                          stroke="currentColor"
-                          strokeWidth="1.6"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                    </button>
+                    <div className="tr-actions">
+                      <button
+                        type="button"
+                        className="tr-edit"
+                        onClick={() => setEditId(t.id)}
+                        disabled={t.pendiente}
+                        aria-label={`Editar a ${t.nombre}`}
+                        title="Editar"
+                      >
+                        <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+                          <path
+                            d="M12.5 4.5l3 3M4 16l.7-3.2L13.5 4a1.4 1.4 0 012 0l.5.5a1.4 1.4 0 010 2l-8.8 8.8L4 16z"
+                            stroke="currentColor"
+                            strokeWidth="1.6"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      </button>
+
+                      <button
+                        type="button"
+                        className="tr-delete"
+                        onClick={() => eliminar(t)}
+                        disabled={t.pendiente}
+                        aria-label={`Eliminar a ${t.nombre}`}
+                        title="Eliminar"
+                      >
+                        <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+                          <path
+                            d="M5 6h10M8 6V4h4v2M6.5 6l.6 10h5.8l.6-10"
+                            stroke="currentColor"
+                            strokeWidth="1.6"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      </button>
+                    </div>
 
                     {chofer && !t.pendiente && (
                       <div className="tr-extra">
@@ -963,6 +1102,15 @@ function Trabajadores() {
           onCerrar={() => setModalId(null)}
           onGuardar={(reg) => guardarQuincena(trabajadorModal, reg)}
           onQuitar={quitarQuincena}
+        />
+      )}
+
+      {trabajadorEditar && (
+        <ModalEditar
+          trabajador={trabajadorEditar}
+          todos={trabajadores}
+          onCerrar={() => setEditId(null)}
+          onGuardar={(datos) => editarTrabajador(trabajadorEditar, datos)}
         />
       )}
     </div>

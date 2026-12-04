@@ -1,23 +1,38 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Navigate } from "react-router-dom";
 import { doc, onSnapshot } from "firebase/firestore";
-import { onAuthStateChanged } from "firebase/auth";
-import { auth, db } from "../db/db.js";
+import { db } from "../db/db.js";
+import { asegurarFirebase } from "../db/sesion.js";
 
 /*
   Firestore
   ─────────
-  usuarios/{uid}      rol: "admin" | "trabajador"
-  config/permisos     modulos: { vehiculos: true, trabajadores: false, combustible: true }
+  usuarios/{id}   nombre, usuario, password, rol: "admin" | "trabajador",
+                  permisos: { combustible: true, vehiculos: false, ... }
+
+  {id} es el id del documento. Login.jsx lo guarda en localStorage("sesion").id.
+  (NO es el uid de Firebase Auth: esa sesión anónima solo sirve para que
+  Firestore deje leer y escribir.)
 */
 
-// Módulos que el administrador puede mostrar u ocultar a los trabajadores.
-// "ruta" debe coincidir con las rutas de tu App.jsx.
+// Debe coincidir con "permiso" en SECCIONES (Dashboard) y MODULOS (Permisos.jsx).
 export const MODULOS = [
+  { id: "combustible", titulo: "Combustible", desc: "Control de combustible.", ruta: "/combustible" },
   { id: "vehiculos", titulo: "Vehículos", desc: "SOAT, circulación, carretas y choferes.", ruta: "/vehiculos" },
   { id: "trabajadores", titulo: "Trabajadores", desc: "Registro de personal, quincenas y herramientas.", ruta: "/trabajadores" },
-  { id: "combustible", titulo: "Combustible", desc: "Control de combustible.", ruta: "/combustible" },
+  { id: "productos", titulo: "Productos", desc: "Catálogo e inventario.", ruta: "/productos" },
 ];
+
+const leerSesion = () => {
+  try {
+    return JSON.parse(localStorage.getItem("sesion"));
+  } catch {
+    return null;
+  }
+};
+
+const rolEsAdmin = (rol = "") =>
+  ["admin", "administrador"].includes(String(rol).trim().toLowerCase());
 
 /* ---------- "Ver como trabajador" (solo en esta pestaña) ---------- */
 
@@ -48,71 +63,72 @@ const suscribir = (f) => {
 
 export function usePermisos() {
   const [rolReal, setRolReal] = useState(null);
-  const [modulos, setModulos] = useState(null);
-  const [cargandoRol, setCargandoRol] = useState(true);
-  const [cargandoMod, setCargandoMod] = useState(true);
+  const [permisos, setPermisos] = useState({});
+  const [cargando, setCargando] = useState(true);
   const viendoComoTrabajador = useSyncExternalStore(suscribir, () => vista);
 
   useEffect(() => {
-    let stops = [];
+    let vivo = true;
+    let stop = null;
 
-    const stopAuth = onAuthStateChanged(auth, (user) => {
-      stops.forEach((s) => s());
-      stops = [];
+    const sesion = leerSesion();
+    if (!sesion?.id) {
+      setCargando(false);
+      return;
+    }
 
-      if (!user) {
-        setRolReal(null);
-        setCargandoRol(false);
-        setCargandoMod(false);
-        return;
+    (async () => {
+      try {
+        await asegurarFirebase(); // Firestore exige sesión de Firebase
+      } catch (e) {
+        console.log("[usePermisos] asegurarFirebase", e);
       }
+      if (!vivo) return;
 
-      stops.push(
-        onSnapshot(
-          doc(db, "usuarios", user.uid),
-          (snap) => {
-            setRolReal(snap.exists() ? snap.data().rol : null);
-            setCargandoRol(false);
-          },
-          () => setCargandoRol(false)
-        )
-      );
-
-      stops.push(
-        onSnapshot(
-          doc(db, "config", "permisos"),
-          (snap) => {
-            setModulos(snap.exists() ? snap.data().modulos || {} : {});
-            setCargandoMod(false);
-          },
-          () => {
-            setModulos({});
-            setCargandoMod(false);
+      // Escucha en vivo el documento del usuario: si el admin le cambia
+      // los permisos, se actualiza sin recargar.
+      stop = onSnapshot(
+        doc(db, "usuarios", sesion.id),
+        (snap) => {
+          if (!vivo) return;
+          if (snap.exists()) {
+            const d = snap.data();
+            setRolReal(d.rol ?? null);
+            setPermisos(d.permisos || {});
+          } else {
+            setRolReal(null);
+            setPermisos({});
           }
-        )
+          setCargando(false);
+        },
+        (e) => {
+          console.log("[usePermisos] onSnapshot", e);
+          if (vivo) setCargando(false);
+        }
       );
-    });
+    })();
 
     return () => {
-      stopAuth();
-      stops.forEach((s) => s());
+      vivo = false;
+      if (stop) stop();
     };
   }, []);
 
-  const esAdminReal = rolReal === "admin";
+  const esAdminReal = rolEsAdmin(rolReal);
   // Mientras el admin "ve como trabajador", se comporta como uno
   const esAdmin = esAdminReal && !viendoComoTrabajador;
 
-  // Si un módulo nunca se configuró, queda visible (no rompe lo que ya tenías)
-  const puede = (id) => esAdmin || modulos?.[id] !== false;
+  // Admin: todo. Trabajador: solo los módulos que tiene en true.
+  const puede = (id) => esAdmin || permisos?.[id] === true;
 
   return {
-    cargando: cargandoRol || cargandoMod,
+    cargando,
     rolReal,
     esAdminReal,
     esAdmin,
     viendoComoTrabajador: esAdminReal && viendoComoTrabajador,
-    modulos: modulos || {},
+    permisos,
+    modulos: permisos, // alias por compatibilidad con pantallas antiguas
     puede,
   };
 }

@@ -1,7 +1,6 @@
 /* login.css — Secar G S.A.C. */
 /* Importar una sola vez desde Login.jsx: import "../assets/style/login.css" */
 
-
 /* Neutraliza los estilos por defecto de Vite (body flex, etc.) */
 html, body, #root {
   margin: 0;
@@ -22,6 +21,7 @@ html, body, #root {
   grid-template-columns: 1.1fr 1fr;
   font-family: Arial, Helvetica, sans-serif;
   background: #f6f5f1;
+  color-scheme: light;
 }
 
 /* ───────────── Panel de marca (izquierda) ───────────── */
@@ -36,7 +36,6 @@ html, body, #root {
   background: #0b0c10;
 }
 
-/* Cuadrícula sutil */
 .login-brand::before {
   content: "";
   position: absolute;
@@ -49,7 +48,6 @@ html, body, #root {
   -webkit-mask-image: radial-gradient(ellipse at 30% 40%, #000 20%, transparent 75%);
 }
 
-/* Resplandor dorado */
 .login-brand::after {
   content: "";
   position: absolute;
@@ -168,11 +166,13 @@ html, body, #root {
   align-items: center;
   justify-content: center;
   padding: 40px 24px;
+  color: #14161d; /* texto negro por defecto en este panel */
 }
 
 .login-card {
   width: 100%;
   max-width: 400px;
+  color: #14161d;
 }
 
 .login-eyebrow {
@@ -420,4 +420,81 @@ html, body, #root {
   .login-spinner {
     animation: login-spin 1.5s linear infinite !important;
   }
+}
+
+/* ───────────── Formulario (texto negro) ───────────── */
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 8px;
+}
+
+.login-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.login-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #14161d;
+}
+
+.login-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  height: 46px;
+  border: 1px solid #d0d5dd;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.login-input-wrap:focus-within {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.login-input-wrap svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  opacity: 0.6;
+  color: #14161d;
+}
+
+.login-input {
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 15px;
+  min-width: 0;
+  color: #000 !important;
+  -webkit-text-fill-color: #000;
+  caret-color: #000;
+}
+
+.login-input::placeholder {
+  color: #8d9099;
+  -webkit-text-fill-color: #8d9099;
+}
+
+.login-input:-webkit-autofill,
+.login-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #000;
+  box-shadow: 0 0 0 100px #fff inset;
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+.login-toggle-pass {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: #2563eb;
 }

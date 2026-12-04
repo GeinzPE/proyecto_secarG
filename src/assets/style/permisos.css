@@ -1,42 +1,195 @@
-.pm-page { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
-.pm-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
-.pm-top h1 { margin: 6px 0 4px; font-size: 24px; }
-.pm-top p { margin: 0; color: #6b7280; font-size: 14px; }
-.pm-back { border: 0; background: none; padding: 0; color: #2563eb; font: inherit; font-size: 13px; cursor: pointer; }
+/* ===== Permisos: responsive (móvil primero, luego tablet y PC) ===== */
 
-.pm-btn { border: 0; background: #111827; color: #fff; border-radius: 10px; padding: 10px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+.pm-page {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px 14px 40px;
+  box-sizing: border-box;
+}
+.pm-page *, .pm-page *::before, .pm-page *::after { box-sizing: border-box; }
+
+/* ---------- Encabezado ---------- */
+.pm-top {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.pm-top h1 { margin: 6px 0 4px; font-size: 20px; line-height: 1.25; }
+.pm-top p { margin: 0; color: #6b7280; font-size: 13px; line-height: 1.4; }
+.pm-back {
+  border: 0; background: none; padding: 8px 0; min-height: 40px;
+  color: #2563eb; font: inherit; font-size: 14px; cursor: pointer;
+}
+
+/* ---------- Botón ---------- */
+.pm-btn {
+  width: 100%;
+  min-height: 44px;
+  border: 0; background: #111827; color: #fff;
+  border-radius: 12px; padding: 10px 16px;
+  font: inherit; font-weight: 600; cursor: pointer;
+}
 .pm-btn:hover { background: #1f2937; }
+.pm-btn:active { transform: scale(.98); }
 
-.pm-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 18px 20px; margin-bottom: 16px; }
-.pm-card h2 { margin: 0 0 12px; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+/* ---------- Tarjetas ---------- */
+.pm-card {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  padding: 14px;
+  margin-bottom: 14px;
+}
+.pm-card h2 {
+  margin: 0 0 12px; font-size: 15px;
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
 .pm-count { background: #eef0f3; border-radius: 999px; padding: 2px 9px; font-size: 12px; color: #4b5563; }
 
+/* ---------- Listas ---------- */
 .pm-mods, .pm-team { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.pm-mods li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: #f8f9fb; border-radius: 12px; }
-.pm-mods li > div { flex: 1; min-width: 0; }
-.pm-mods strong, .pm-team strong { display: block; font-size: 14px; }
-.pm-mods small, .pm-team small { display: block; color: #6b7280; font-size: 12px; margin-top: 2px; }
 
-.pm-state { font-size: 12px; font-weight: 600; color: #b45309; background: #fff1d6; padding: 3px 9px; border-radius: 999px; }
+.pm-mods li, .pm-team li {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px; background: #f8f9fb; border-radius: 12px;
+  min-width: 0;
+}
+.pm-mods li > div, .pm-team li > div { flex: 1; min-width: 0; }
+
+.pm-mods strong, .pm-team strong {
+  display: block; font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.pm-mods small, .pm-team small {
+  display: block; color: #6b7280; font-size: 12px; margin-top: 2px;
+  line-height: 1.35; overflow-wrap: anywhere;
+}
+
+.pm-team em { font-style: normal; font-size: 12px; color: #6b7280; white-space: nowrap; flex: none; }
+
+.pm-avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: #e8f0ff; color: #1d4ed8;
+  display: grid; place-items: center;
+  font-weight: 700; font-size: 13px; flex: none;
+}
+
+/* ---------- Estado + interruptor ---------- */
+.pm-state {
+  font-size: 12px; font-weight: 600; color: #b45309; background: #fff1d6;
+  padding: 3px 9px; border-radius: 999px; white-space: nowrap; flex: none;
+}
 .pm-state.is-on { color: #15803d; background: #dcfce7; }
 
-.pm-switch { position: relative; width: 44px; height: 26px; border: 0; border-radius: 999px; background: #cbd0d8; cursor: pointer; flex: none; transition: background .2s; }
-.pm-switch span { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s; }
+.pm-switch {
+  position: relative; width: 48px; height: 28px;
+  border: 0; border-radius: 999px; background: #cbd0d8;
+  cursor: pointer; flex: none; transition: background .2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.pm-switch span {
+  position: absolute; top: 3px; left: 3px; width: 22px; height: 22px;
+  border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s;
+}
 .pm-switch.is-on { background: #2563eb; }
-.pm-switch.is-on span { transform: translateX(18px); }
+.pm-switch.is-on span { transform: translateX(20px); }
+.pm-switch:focus-visible, .pm-btn:focus-visible, .pm-back:focus-visible {
+  outline: 2px solid #2563eb; outline-offset: 2px;
+}
 
-.pm-team li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: #f8f9fb; border-radius: 12px; }
-.pm-team li > div { flex: 1; min-width: 0; }
-.pm-team em { font-style: normal; font-size: 12px; color: #6b7280; white-space: nowrap; }
-.pm-avatar { width: 36px; height: 36px; border-radius: 50%; background: #e8f0ff; color: #1d4ed8; display: grid; place-items: center; font-weight: 700; font-size: 13px; flex: none; }
-
-.pm-note { margin: 12px 0 0; font-size: 12px; color: #6b7280; }
+.pm-note { margin: 12px 0 0; font-size: 12px; color: #6b7280; line-height: 1.4; }
 .pm-empty { color: #6b7280; font-size: 14px; margin: 0; }
 
-/* Franja de "vista de trabajador" (aparece arriba en todas las pantallas) */
+/* ---------- Franja "vista de trabajador" ---------- */
 .pm-banner {
-  position: sticky; top: 0; z-index: 100; display: flex; align-items: center; justify-content: center;
-  gap: 12px; flex-wrap: wrap; padding: 8px 14px; background: #1d4ed8; color: #fff; font-size: 13px;
+  position: sticky; top: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: center;
+  gap: 8px 12px; flex-wrap: wrap; text-align: center;
+  padding: 8px 14px; padding-top: max(8px, env(safe-area-inset-top));
+  background: #1d4ed8; color: #fff; font-size: 13px;
 }
-.pm-banner button { border: 1px solid rgba(255,255,255,.6); background: transparent; color: #fff; border-radius: 8px; padding: 4px 10px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.pm-banner button {
+  min-height: 32px;
+  border: 1px solid rgba(255,255,255,.6); background: transparent; color: #fff;
+  border-radius: 8px; padding: 4px 12px;
+  font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+}
 .pm-banner button:hover { background: rgba(255,255,255,.15); }
+
+/* ---------- Pantallas muy chicas ---------- */
+@media (max-width: 360px) {
+  .pm-mods li, .pm-team li { flex-wrap: wrap; }
+  .pm-team em { width: 100%; padding-left: 46px; white-space: normal; }
+}
+
+/* ---------- Tablet / PC ---------- */
+@media (min-width: 640px) {
+  .pm-page { padding: 24px 16px 48px; }
+
+  .pm-top {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .pm-top h1 { font-size: 24px; }
+  .pm-top p { font-size: 14px; }
+
+  .pm-btn { width: auto; padding: 10px 18px; }
+
+  .pm-card { padding: 18px 20px; margin-bottom: 16px; }
+  .pm-card h2 { font-size: 16px; }
+
+  .pm-mods li { padding: 12px 14px; gap: 12px; }
+  .pm-team li { padding: 10px 12px; gap: 12px; }
+}
+
+@media (min-width: 1024px) {
+  .pm-page { max-width: 860px; }
+  .pm-team { grid-template-columns: 1fr 1fr; }
+}
+
+/* ---------- Formulario y edición de usuarios ---------- */
+.pm-form { display: grid; gap: 12px; }
+.pm-field { display: grid; gap: 4px; font-size: 13px; color: #374151; min-width: 0; }
+.pm-input {
+  width: 100%; min-height: 42px; padding: 9px 12px;
+  border: 1px solid #d1d5db; border-radius: 10px; background: #fff;
+  font: inherit; font-size: 14px; color: #111827;
+}
+.pm-input:focus { outline: 2px solid #2563eb; outline-offset: 1px; border-color: transparent; }
+.pm-checks { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 4px 0; }
+.pm-check { display: flex; align-items: center; gap: 6px; font-size: 14px; color: #111827; min-height: 32px; }
+.pm-check input { width: 18px; height: 18px; }
+
+.pm-alert { padding: 10px 14px; border-radius: 10px; margin-bottom: 14px; font-size: 14px; }
+.pm-alert.is-ok { background: #dcfce7; color: #15803d; }
+.pm-alert.is-error { background: #fee2e2; color: #b91c1c; }
+
+.pm-team-edit { grid-template-columns: 1fr !important; }
+.pm-user { flex-direction: column; align-items: stretch !important; gap: 12px !important; }
+.pm-user-head { display: flex; align-items: center; gap: 10px; min-width: 0; flex-wrap: wrap; }
+.pm-user-head > div { flex: 1; min-width: 120px; }
+.pm-select-rol { width: auto; min-width: 140px; }
+.pm-user .pm-mods li { background: #fff; }
+.pm-edit { display: grid; gap: 10px; padding: 12px; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; }
+.pm-edit-actions { display: flex; flex-direction: column; gap: 8px; }
+.pm-btn-ghost { background: #fff; color: #111827; border: 1px solid #d1d5db; }
+.pm-btn-ghost:hover { background: #f3f4f6; }
+@media (min-width: 640px) {
+  .pm-edit-actions { flex-direction: row; }
+  .pm-edit-actions .pm-btn { width: auto; }
+}
+.pm-btn-danger { background: #fff; color: #b91c1c; border: 1px solid #fecaca; }
+.pm-btn-danger:hover { background: #fef2f2; }
+.pm-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Respeta a quien desactiva animaciones */
+@media (prefers-reduced-motion: reduce) {
+  .pm-switch, .pm-switch span, .pm-btn { transition: none; }
+}

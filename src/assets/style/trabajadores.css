@@ -1,5 +1,9 @@
 @import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap");
 
+/* =========================================================
+   Trabajadores
+   ========================================================= */
+
 .tr-page {
   --ink: #14213d;
   --ink-soft: #5b6478;
@@ -8,7 +12,7 @@
   --card: #ffffff;
   --accent: #3d35c9;
   --accent-dark: #2c26a3;
-  --admin: #3d35c9;
+  --blue: #2563eb;
   --worker: #0e8f7e;
   --ok: #0e8f7e;
   --warn: #c77700;
@@ -19,6 +23,8 @@
   background: var(--mist);
   color: var(--ink);
   font-family: "Instrument Sans", system-ui, sans-serif;
+  text-align: left;
+  color-scheme: light;
   box-sizing: border-box;
 }
 
@@ -28,9 +34,58 @@
   box-sizing: border-box;
 }
 
+/* ---------- Reset (anula estilos globales de Vite / modo oscuro) ---------- */
+
+.tr-page h1,
+.tr-page h2,
+.tr-page h3,
+.tr-page p,
+.tr-page dl,
+.tr-page dd,
+.tr-page ul {
+  margin: 0;
+  color: inherit;
+  text-align: left;
+}
+
+.tr-page ul {
+  padding: 0;
+  list-style: none;
+}
+
+.tr-page button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  text-align: center;
+}
+
+.tr-page button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.tr-page input {
+  font: inherit;
+  color: var(--ink);
+  background: var(--mist);
+  color-scheme: light;
+}
+
+.tr-page button:focus-visible,
+.tr-page input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 /* ---------- Encabezado ---------- */
 
-.tr-header {
+.tr-page .tr-header {
   max-width: 1120px;
   margin: 0 auto 32px;
   display: flex;
@@ -39,22 +94,22 @@
   gap: 16px;
 }
 
-.tr-header h1 {
-  margin: 0;
+.tr-page .tr-header h1 {
   font-family: "Bricolage Grotesque", sans-serif;
   font-size: clamp(2rem, 4vw, 2.8rem);
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1;
+  color: var(--ink);
 }
 
-.tr-header p {
-  margin: 8px 0 0;
+.tr-page .tr-header p {
+  margin-top: 8px;
   color: var(--ink-soft);
   text-transform: capitalize;
 }
 
-.tr-total {
+.tr-page .tr-total {
   display: flex;
   align-items: baseline;
   gap: 8px;
@@ -64,20 +119,20 @@
   border-radius: 999px;
 }
 
-.tr-total strong {
+.tr-page .tr-total strong {
   font-family: "Bricolage Grotesque", sans-serif;
   font-size: 1.5rem;
   font-weight: 700;
 }
 
-.tr-total span {
+.tr-page .tr-total span {
   font-size: 0.85rem;
   opacity: 0.75;
 }
 
 /* ---------- Layout ---------- */
 
-.tr-layout {
+.tr-page .tr-layout {
   max-width: 1120px;
   margin: 0 auto;
   display: grid;
@@ -88,7 +143,7 @@
 
 /* ---------- Formulario ---------- */
 
-.tr-form {
+.tr-page .tr-form {
   position: sticky;
   top: 24px;
   padding: 28px;
@@ -98,40 +153,42 @@
   box-shadow: 0 1px 0 rgba(20, 33, 61, 0.04), 0 18px 40px -24px rgba(20, 33, 61, 0.25);
 }
 
-.tr-form h2 {
-  margin: 0 0 22px;
+.tr-page .tr-form h2 {
+  margin-bottom: 22px;
   font-family: "Bricolage Grotesque", sans-serif;
   font-size: 1.4rem;
   font-weight: 700;
   letter-spacing: -0.02em;
+  color: var(--ink);
 }
 
-.tr-field {
+.tr-page .tr-field {
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: 6px;
   margin-bottom: 16px;
   min-width: 0;
 }
 
-.tr-field > label {
+.tr-page .tr-field > label {
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--ink);
+  text-align: left;
 }
 
-.tr-row {
+.tr-page .tr-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
 
-.tr-field input,
-.tr-money {
+.tr-page .tr-field input,
+.tr-page .tr-money {
   width: 100%;
   height: 46px;
   padding: 0 14px;
-  font: inherit;
   font-size: 0.95rem;
   color: var(--ink);
   background: var(--mist);
@@ -141,34 +198,31 @@
   transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
 }
 
-.tr-field input::placeholder {
+.tr-page .tr-field input::placeholder,
+.tr-page .tr-tools-add input::placeholder {
   color: #98a0b3;
+  opacity: 1;
 }
 
-.tr-field input:focus,
-.tr-money:focus-within {
+.tr-page .tr-field input:focus,
+.tr-page .tr-money:focus-within {
   background: #fff;
   border-color: var(--accent);
   box-shadow: 0 0 0 4px rgba(61, 53, 201, 0.12);
 }
 
-.tr-field input[type="date"] {
-  color-scheme: light;
-}
-
-.tr-money {
+.tr-page .tr-money {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 14px;
 }
 
-.tr-money span {
+.tr-page .tr-money span {
   font-weight: 600;
   color: var(--ink-soft);
 }
 
-.tr-money input {
+.tr-page .tr-money input {
   height: 100%;
   padding: 0;
   background: transparent;
@@ -176,184 +230,178 @@
   box-shadow: none;
 }
 
-.tr-money input:focus {
-  box-shadow: none;
+.tr-page .tr-money input:focus {
   background: transparent;
+  box-shadow: none;
 }
 
-.tr-field.has-error input,
-.tr-field.has-error .tr-money {
+.tr-page .tr-field.has-error input,
+.tr-page .tr-field.has-error .tr-money {
   border-color: var(--bad);
   background: #fdf3f2;
 }
 
-.tr-error {
+.tr-page .tr-error {
   font-size: 0.78rem;
   color: var(--bad);
 }
 
-.tr-submit {
+.tr-page .tr-help {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.tr-page .tr-submit {
   width: 100%;
   height: 50px;
   margin-top: 6px;
-  font: inherit;
   font-weight: 600;
   color: #fff;
   background: var(--accent);
-  border: none;
   border-radius: 14px;
-  cursor: pointer;
   transition: background 0.15s, transform 0.1s;
 }
 
-.tr-submit:hover:not(:disabled) {
+.tr-page .tr-submit:hover:not(:disabled) {
   background: var(--accent-dark);
 }
 
-.tr-submit:active:not(:disabled) {
+.tr-page .tr-submit:active:not(:disabled) {
   transform: scale(0.985);
 }
 
-.tr-submit:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.tr-hint {
-  margin: 14px 0 0;
+.tr-page .tr-hint {
+  margin-top: 14px;
   font-size: 0.8rem;
   line-height: 1.4;
   color: var(--ink-soft);
-  text-align: center;
 }
 
-/* ---------- Selector de rol ---------- */
+/* ---------- Selector segmentado (tipo, filtros, quincena) ---------- */
 
-.tr-select {
-  position: relative;
+.tr-page .tr-seg {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--mist);
+  border-radius: 12px;
 }
 
-.tr-select-btn {
-  width: 100%;
+.tr-page .tr-seg button {
+  flex: 1;
+  padding: 9px 14px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+  background: transparent;
+  border-radius: 9px;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+}
+
+.tr-page .tr-seg button:hover {
+  color: var(--ink);
+}
+
+.tr-page .tr-seg button.is-active {
+  color: var(--ink);
+  font-weight: 600;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(20, 33, 61, 0.15);
+}
+
+.tr-page .tr-seg-block {
   display: flex;
+  width: 100%;
+}
+
+.tr-page .tr-filters {
+  margin-bottom: 16px;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* ---------- Chips de herramientas (formulario) ---------- */
+
+.tr-page .tr-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tr-page .tr-chip {
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  font: inherit;
-  text-align: left;
+  gap: 6px;
+  padding: 5px 6px 5px 12px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--accent);
+  background: rgba(61, 53, 201, 0.08);
+  border-radius: 999px;
+}
+
+.tr-page .tr-chip button {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  font-size: 1rem;
+  line-height: 1;
+  color: var(--accent);
+  border-radius: 50%;
+}
+
+.tr-page .tr-chip button:hover {
+  background: rgba(61, 53, 201, 0.15);
+}
+
+/* ---------- Campo "agregar herramienta" (formulario y tarjeta) ---------- */
+
+.tr-page .tr-tools-add {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.tr-page .tr-tools-add input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  padding: 0 14px;
+  font-size: 0.9rem;
   color: var(--ink);
   background: var(--mist);
   border: 1.5px solid transparent;
   border-radius: 12px;
-  cursor: pointer;
+  outline: none;
   transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
 }
 
-.tr-select-btn:hover {
-  background: #e6eaf2;
-}
-
-.tr-select-btn.is-open,
-.tr-select-btn:focus-visible {
+.tr-page .tr-tools-add input:focus {
   background: #fff;
   border-color: var(--accent);
   box-shadow: 0 0 0 4px rgba(61, 53, 201, 0.12);
-  outline: none;
 }
 
-.tr-select-text {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  line-height: 1.25;
-}
-
-.tr-select-text strong {
-  font-size: 0.93rem;
+.tr-page .tr-tools-add button {
+  height: 42px;
+  padding: 0 18px;
+  font-size: 0.88rem;
   font-weight: 600;
+  color: #fff;
+  background: var(--ink);
+  border-radius: 12px;
+  transition: background 0.15s;
 }
 
-.tr-select-text small {
-  font-size: 0.78rem;
-  color: var(--ink-soft);
-}
-
-.tr-chevron {
-  color: var(--ink-soft);
-  transition: transform 0.2s;
-}
-
-.tr-select-btn.is-open .tr-chevron {
-  transform: rotate(180deg);
-}
-
-.tr-dot {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-}
-
-.tr-dot-admin {
-  background: var(--admin);
-}
-
-.tr-dot-trabajador {
-  background: var(--worker);
-}
-
-.tr-select-list {
-  position: absolute;
-  z-index: 20;
-  top: calc(100% + 6px);
-  left: 0;
-  right: 0;
-  margin: 0;
-  padding: 6px;
-  list-style: none;
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  box-shadow: 0 20px 40px -12px rgba(20, 33, 61, 0.3);
-  animation: tr-drop 0.16s ease-out;
-}
-
-.tr-select-list li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 10px;
-  border-radius: 10px;
-  cursor: pointer;
-  color: var(--accent);
-}
-
-.tr-select-list li .tr-select-text {
-  color: var(--ink);
-}
-
-.tr-select-list li:hover {
-  background: var(--mist);
-}
-
-.tr-select-list li.is-selected {
-  background: rgba(61, 53, 201, 0.07);
-}
-
-@keyframes tr-drop {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.tr-page .tr-tools-add button:hover:not(:disabled) {
+  background: #24365e;
 }
 
 /* ---------- Búsqueda ---------- */
 
-.tr-search {
+.tr-page .tr-search {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -366,33 +414,33 @@
   border-radius: 14px;
 }
 
-.tr-search:focus-within {
+.tr-page .tr-search:focus-within {
   border-color: var(--accent);
   box-shadow: 0 0 0 4px rgba(61, 53, 201, 0.12);
 }
 
-.tr-search input {
+.tr-page .tr-search input {
   flex: 1;
   height: 100%;
-  font: inherit;
   color: var(--ink);
   background: transparent;
   border: none;
   outline: none;
 }
 
-/* ---------- Lista ---------- */
+.tr-page .tr-search input::placeholder {
+  color: #98a0b3;
+}
 
-.tr-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+/* ---------- Lista y tarjetas ---------- */
+
+.tr-page .tr-list {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.tr-card {
+.tr-page .tr-card {
   display: grid;
   grid-template-columns: auto 1fr auto auto;
   align-items: center;
@@ -401,15 +449,19 @@
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 18px;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  transition: border-color 0.15s, box-shadow 0.15s, opacity 0.2s;
 }
 
-.tr-card:hover {
+.tr-page .tr-card:hover {
   border-color: #c3cadb;
   box-shadow: 0 14px 30px -22px rgba(20, 33, 61, 0.4);
 }
 
-.tr-avatar {
+.tr-page .tr-card.is-pending {
+  opacity: 0.65;
+}
+
+.tr-page .tr-avatar {
   width: 52px;
   height: 52px;
   display: grid;
@@ -422,11 +474,11 @@
   border-radius: 16px;
 }
 
-.tr-info {
+.tr-page .tr-info {
   min-width: 0;
 }
 
-.tr-name {
+.tr-page .tr-name {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -434,79 +486,51 @@
   margin-bottom: 4px;
 }
 
-.tr-name h3 {
-  margin: 0;
+.tr-page .tr-name h3 {
   font-family: "Bricolage Grotesque", sans-serif;
   font-size: 1.1rem;
   font-weight: 700;
   letter-spacing: -0.01em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
 }
 
-.tr-badge {
+.tr-page .tr-badge {
   padding: 3px 10px;
   font-size: 0.74rem;
   font-weight: 600;
   border-radius: 999px;
 }
 
-.tr-badge-admin {
-  color: var(--admin);
-  background: rgba(61, 53, 201, 0.1);
+.tr-page .tr-badge-chofer {
+  color: var(--blue);
+  background: rgba(37, 99, 235, 0.1);
 }
 
-.tr-badge-trabajador {
+.tr-page .tr-badge-trabajador {
   color: var(--worker);
   background: rgba(14, 143, 126, 0.12);
 }
 
-.tr-meta {
-  margin: 2px 0 0;
+.tr-page .tr-meta {
+  margin-top: 2px;
   font-size: 0.88rem;
   color: var(--ink-soft);
 }
 
-.tr-meta-split {
+.tr-page .tr-meta-split {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 16px;
 }
 
-.tr-contrato {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 8px 0 0;
-  font-size: 0.84rem;
-  font-weight: 500;
-}
+/* Número grande */
 
-.tr-pulse {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.tr-contrato.is-vigente {
-  color: var(--ok);
-}
-
-.tr-contrato.is-pronto {
-  color: var(--warn);
-}
-
-.tr-contrato.is-vencido {
-  color: var(--bad);
-}
-
-/* Número grande de días trabajados */
-
-.tr-days {
+.tr-page .tr-days {
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-width: 96px;
+  min-width: 100px;
   padding: 10px 16px;
   background: var(--ink);
   color: #fff;
@@ -514,7 +538,7 @@
   text-align: center;
 }
 
-.tr-days strong {
+.tr-page .tr-days strong {
   font-family: "Bricolage Grotesque", sans-serif;
   font-size: 2rem;
   font-weight: 800;
@@ -522,31 +546,74 @@
   letter-spacing: -0.03em;
 }
 
-.tr-days span {
+.tr-page .tr-days span {
   margin-top: 4px;
   font-size: 0.72rem;
-  opacity: 0.7;
+  opacity: 0.75;
 }
 
-.tr-delete {
+.tr-page .tr-days-pending {
+  flex-direction: row;
+  gap: 10px;
+  font-size: 0.82rem;
+}
+
+.tr-page .tr-days-pending span {
+  margin-top: 0;
+  opacity: 1;
+}
+
+.tr-page .tr-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: tr-spin 0.7s linear infinite;
+}
+
+@keyframes tr-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.tr-page .tr-delete {
   width: 36px;
   height: 36px;
   display: grid;
   place-items: center;
   color: var(--ink-soft);
-  background: transparent;
-  border: none;
   border-radius: 10px;
-  cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
 
-.tr-delete:hover {
+.tr-page .tr-delete:hover:not(:disabled) {
   color: var(--bad);
   background: #fdf0ef;
 }
 
-.tr-empty {
+.tr-page .tr-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.tr-page .tr-edit {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  color: var(--ink-soft);
+  border-radius: 10px;
+  transition: background 0.15s, color 0.15s;
+}
+
+.tr-page .tr-edit:hover:not(:disabled) {
+  color: var(--accent);
+  background: rgba(61, 53, 201, 0.08);
+}
+.tr-page .tr-empty {
   padding: 48px 24px;
   text-align: center;
   color: var(--ink-soft);
@@ -555,13 +622,420 @@
   border-radius: 18px;
 }
 
-/* ---------- Accesibilidad ---------- */
+/* ---------- Parte de abajo de la tarjeta del chofer ---------- */
 
-.tr-page button:focus-visible,
-.tr-page input:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+.tr-page .tr-extra {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+  margin-top: 4px;
+  padding-top: 18px;
+  border-top: 1px dashed var(--line);
 }
+
+.tr-page .tr-quin,
+.tr-page .tr-tools {
+  min-width: 0;
+}
+
+.tr-page .tr-quin-head,
+.tr-page .tr-tools-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.tr-page .tr-quin-head strong,
+.tr-page .tr-tools-head strong {
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.tr-page .tr-link {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--blue);
+}
+
+.tr-page .tr-link:hover {
+  text-decoration: underline;
+}
+
+.tr-page .tr-quin-empty,
+.tr-page .tr-tools-empty {
+  margin-bottom: 12px;
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+}
+
+/* ---------- Gráfico de quincenas ---------- */
+
+.tr-page .tr-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  height: 160px;
+  padding: 0 4px;
+  overflow-x: auto;
+}
+
+.tr-page .tr-bar {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: center;
+  gap: 6px;
+  flex: 0 0 56px;
+  height: 100%;
+}
+
+.tr-page .tr-bar b {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.tr-page .tr-bar span {
+  align-self: end;
+  width: 32px;
+  min-height: 6px;
+  background: var(--blue);
+  border-radius: 8px 8px 4px 4px;
+  transition: height 0.3s ease;
+}
+
+.tr-page .tr-bar small {
+  font-size: 0.7rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.tr-page .tr-quin-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin-top: 16px;
+}
+
+.tr-page .tr-quin-stats dt {
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
+
+.tr-page .tr-quin-stats dd {
+  margin-top: 2px;
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* ---------- Herramientas entregadas ---------- */
+
+.tr-page .tr-tools-badge {
+  padding: 3px 10px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  border-radius: 999px;
+}
+
+.tr-page .tr-tools-badge.is-pendiente {
+  color: var(--warn);
+  background: #fff1d6;
+}
+
+.tr-page .tr-tools-badge.is-ok {
+  color: var(--ok);
+  background: rgba(14, 143, 126, 0.12);
+}
+
+.tr-page .tr-tools-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.tr-page .tr-tools-list li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  grid-template-areas:
+    "name btn x"
+    "date btn x";
+  align-items: center;
+  column-gap: 10px;
+  padding: 10px 12px;
+  background: var(--mist);
+  border-radius: 12px;
+}
+
+.tr-page .tr-tool-name {
+  grid-area: name;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.tr-page .tr-tools-list small {
+  grid-area: date;
+  font-size: 0.76rem;
+  color: var(--ink-soft);
+}
+
+.tr-page .tr-tool-btn {
+  grid-area: btn;
+  padding: 7px 12px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent);
+  background: #fff;
+  border: 1.5px solid rgba(61, 53, 201, 0.25);
+  border-radius: 9px;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.tr-page .tr-tool-btn:hover:not(:disabled) {
+  background: rgba(61, 53, 201, 0.07);
+  border-color: var(--accent);
+}
+
+.tr-page .tr-tool-x {
+  grid-area: x;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  font-size: 1.15rem;
+  line-height: 1;
+  color: var(--ink-soft);
+  border-radius: 8px;
+  transition: background 0.15s, color 0.15s;
+}
+
+.tr-page .tr-tool-x:hover:not(:disabled) {
+  color: var(--bad);
+  background: #fdf0ef;
+}
+
+.tr-page .tr-tools-list li.is-devuelta {
+  background: rgba(14, 143, 126, 0.08);
+}
+
+.tr-page .tr-tools-list li.is-devuelta .tr-tool-name {
+  color: var(--ink-soft);
+  text-decoration: line-through;
+}
+
+.tr-page .tr-tools-list li.is-devuelta .tr-tool-btn {
+  color: var(--ink-soft);
+  border-color: var(--line);
+}
+
+/* ---------- Modal de quincena ---------- */
+
+.tr-page .tr-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(20, 33, 61, 0.5);
+  backdrop-filter: blur(3px);
+  animation: tr-fade 0.15s ease-out;
+}
+
+.tr-page .tr-modal {
+  width: 100%;
+  max-width: 480px;
+  max-height: calc(100vh - 40px);
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  border-radius: 20px;
+  box-shadow: 0 30px 60px -20px rgba(20, 33, 61, 0.5);
+  animation: tr-pop 0.18s ease-out;
+}
+
+.tr-page .tr-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 22px 24px 8px;
+}
+
+.tr-page .tr-modal-head h2 {
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.tr-page .tr-modal-head p {
+  margin-top: 2px;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.tr-page .tr-modal-x {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  font-size: 1.4rem;
+  line-height: 1;
+  color: var(--ink-soft);
+  border-radius: 10px;
+}
+
+.tr-page .tr-modal-x:hover {
+  background: var(--mist);
+  color: var(--ink);
+}
+
+.tr-page .tr-modal-body {
+  padding: 12px 24px 8px;
+  overflow-y: auto;
+}
+
+.tr-page .tr-modal-note {
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  font-size: 0.82rem;
+  color: var(--warn);
+  background: #fff6e5;
+  border-radius: 10px;
+}
+
+.tr-page .tr-modal-body .tr-seg {
+  width: 100%;
+}
+
+.tr-page .tr-modal-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 24px 22px;
+}
+
+.tr-page .tr-btn-ghost {
+  height: 46px;
+  padding: 0 20px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  background: var(--mist);
+  border-radius: 12px;
+  transition: background 0.15s;
+}
+
+.tr-page .tr-btn-ghost:hover {
+  background: #e3e8f1;
+}
+
+.tr-page .tr-submit-inline {
+  width: auto;
+  height: 46px;
+  margin-top: 0;
+  padding: 0 22px;
+  border-radius: 12px;
+}
+
+/* Historial dentro del modal */
+
+.tr-page .tr-hist {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--line);
+}
+
+.tr-page .tr-hist > strong {
+  font-size: 0.9rem;
+  color: var(--ink);
+}
+
+.tr-page .tr-hist ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.tr-page .tr-hist li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--mist);
+  border-radius: 10px;
+}
+
+.tr-page .tr-hist li.is-current {
+  background: rgba(61, 53, 201, 0.09);
+  box-shadow: inset 0 0 0 1.5px rgba(61, 53, 201, 0.35);
+}
+
+.tr-page .tr-hist-pick {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    "label amount"
+    "trips amount";
+  align-items: center;
+  column-gap: 12px;
+  padding: 8px 12px;
+  text-align: left;
+}
+
+.tr-page .tr-hist-pick span {
+  grid-area: label;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.tr-page .tr-hist-pick small {
+  grid-area: trips;
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
+
+.tr-page .tr-hist-pick b {
+  grid-area: amount;
+  font-size: 0.9rem;
+  color: var(--ink);
+}
+
+@keyframes tr-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes tr-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- Accesibilidad ---------- */
 
 @media (prefers-reduced-motion: reduce) {
   .tr-page * {
@@ -573,12 +1047,19 @@
 /* ---------- Responsive ---------- */
 
 @media (max-width: 920px) {
-  .tr-layout {
+  .tr-page .tr-layout {
     grid-template-columns: 1fr;
   }
 
-  .tr-form {
+  .tr-page .tr-form {
     position: static;
+  }
+}
+
+@media (max-width: 720px) {
+  .tr-page .tr-extra {
+    grid-template-columns: 1fr;
+    gap: 22px;
   }
 }
 
@@ -587,42 +1068,56 @@
     padding: 24px 14px 48px;
   }
 
-  .tr-form {
+  .tr-page .tr-form {
     padding: 22px 18px;
   }
 
-  .tr-row {
+  .tr-page .tr-row {
     grid-template-columns: 1fr;
   }
 
-  .tr-card {
+  .tr-page .tr-card {
     grid-template-columns: auto 1fr auto;
     grid-template-areas:
       "avatar info delete"
-      "days days days";
+      "days days days"
+      "extra extra extra";
   }
 
-  .tr-avatar {
+  .tr-page .tr-avatar {
     grid-area: avatar;
   }
 
-  .tr-info {
+  .tr-page .tr-info {
     grid-area: info;
   }
 
-  .tr-delete {
+  .tr-page .tr-delete {
     grid-area: delete;
     align-self: start;
   }
 
-  .tr-days {
+  .tr-page .tr-days {
     grid-area: days;
     flex-direction: row;
     justify-content: center;
     gap: 10px;
   }
 
-  .tr-days span {
+  .tr-page .tr-days span {
     margin-top: 0;
+  }
+
+  .tr-page .tr-extra {
+    grid-area: extra;
+  }
+
+  .tr-page .tr-modal-foot {
+    flex-direction: column-reverse;
+  }
+
+  .tr-page .tr-btn-ghost,
+  .tr-page .tr-submit-inline {
+    width: 100%;
   }
 }

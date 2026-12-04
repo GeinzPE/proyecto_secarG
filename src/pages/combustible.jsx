@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import {
   collection,
   deleteDoc,
-  deleteField,
   doc,
   onSnapshot,
   serverTimestamp,
@@ -15,15 +14,20 @@ import { auth, db } from "../db/db.js";
 import "../assets/style/conbustible.css";
 
 // Colecciones (cámbialas aquí si hace falta)
-const COL_CONTROL = "control_conbustible";
+const COL_CONTROL = "control_conbustible"; // registros de viaje
+const COL_CONSUMO = "consumo_combustible"; // consumos de combustible
 const COL_VEHICULOS = "veiculo";
 
-const VENTANAS = [
-  { id: "todas", label: "Todo", dias: null },
-  { id: "semana", label: "7 días", dias: 7 },
-  { id: "mes", label: "30 días", dias: 30 },
-  { id: "trimestre", label: "90 días", dias: 90 },
+// Función de Python en Firebase (la URL te la muestra `firebase deploy` al terminar)
+const URL_ANALISIS = "https://analisis-aydkgkhp4a-uc.a.run.app";
+
+// Tipos de flete (lo que se guarda en `flete` es el id)
+const FLETES = [
+  { id: "quemada", label: "Caña de azúcar quemada", corto: "Quemada", color: "#e8590c" },
+  { id: "sinquemar", label: "Caña de azúcar sin quemar", corto: "Sin quemar", color: "#19b36b" },
+  { id: "paja", label: "Paja", corto: "Paja", color: "#e0a800" },
 ];
+const tipoFlete = (id) => FLETES.find((f) => f.id === id) || null;
 
 /* ---------- Utilidades ---------- */
 
@@ -53,13 +57,41 @@ const aInput = (t) => {
   const f = parseFecha(t);
   return f ? `${f.getFullYear()}-${p2(f.getMonth() + 1)}-${p2(f.getDate())}` : "";
 };
+// "2026-09-09" -> Date local
+const deInput = (texto) => {
+  const [y, m, d] = texto.split("-").map(Number);
+  return new Date(y, m - 1, d, 12);
+};
+// Date -> "2026-09-09"
+const dateAInput = (f) => `${f.getFullYear()}-${p2(f.getMonth() + 1)}-${p2(f.getDate())}`;
+// "2026-09-09" -> "9/9"
+const dm = (iso) => {
+  const [, m, d] = iso.split("-");
+  return `${Number(d)}/${Number(m)}`;
+};
+
 const inicioDeDia = (f) => new Date(f.getFullYear(), f.getMonth(), f.getDate());
-const diasEntre = (desde, hasta) =>
-  Math.round((inicioDeDia(hasta) - inicioDeDia(desde)) / 86400000);
+const lunesDe = (f) => {
+  const d = inicioDeDia(f);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return d;
+};
+
+const fechaCorta = (f) =>
+  f
+    ? f.toLocaleDateString("es-PE", { day: "2-digit", month: "short", year: "numeric" })
+    : "";
 
 const num = (v) => (v === "" || v == null ? 0 : Number(v) || 0);
 const redondear = (n) => Math.round(n * 100) / 100;
 const fmt = (n) => Number(n || 0).toLocaleString("es-PE", { maximumFractionDigits: 2 });
+const fmtSoles = (n) =>
+  `S/ ${Number(n || 0).toLocaleString("es-PE", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+const fmtGal = (n) => `${fmt(n)} gal`;
+const fmtPct = (n) => `${n > 0 ? "+" : ""}${fmt(n)}%`;
 
 const iniciales = (nombre = "") =>
   nombre
@@ -83,7 +115,11 @@ const orden = (r) => {
   return f.getTime() + (h || 0) * 3600000 + (m || 0) * 60000;
 };
 
-const formVacio = () => ({
+// ¿El registro de viaje tiene dos pesos (camión + carreta)?
+const tieneDosPesos = (r) =>
+  typeof r.con_carreta === "boolean" ? r.con_carreta : num(r.peso?.peso2) > 0;
+
+const formViajeVacio = () => ({
   vehiculoId: "",
   nguia: "",
   flete: "",
@@ -94,10 +130,104 @@ const formVacio = () => ({
   nombre: "",
   peso1: "",
   peso2: "",
-  usaComb: false,
-  combFecha: hoyISO(),
-  combHora: ahoraHM(),
 });
+
+const formConsumoVacio = () => ({
+  vehiculoId: "",
+  fecha: hoyISO(),
+  hora: ahoraHM(),
+  precio: "",
+  galones: "",
+});
+
+/* ---------- Utilidades de gráficos ---------- */
+
+// Techo "bonito" para el eje (1, 2, 5, 10 × potencia de 10)
+const techo = (m) => {
+  if (m <= 0) return 1;
+  const e = Math.pow(10, Math.floor(Math.log10(m)));
+  const n = m / e;
+  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * e;
+};
+const abreviar = (n) =>
+  n >= 1000 ? `${fmt(Math.round(n / 100) / 10)}k` : fmt(Math.round(n * 10) / 10);
+
+// Agrupa por día (≤31 días de datos), semana (≤180) o mes
+function construirSerie(items, valor) {
+  const con = items
+    .map((r) => ({ f: parseFecha(r.fecha), v: valor(r) }))
+    .filter((x) => x.f);
+  if (!con.length) return { modo: "dia", puntos: [] };
+
+  const ts = con.map((x) => x.f.getTime());
+  const min = inicioDeDia(new Date(Math.min(...ts)));
+  const max = inicioDeDia(new Date(Math.max(...ts)));
+  const dias = Math.round((max - min) / 86400000) + 1;
+  const modo = dias <= 31 ? "dia" : dias <= 180 ? "semana" : "mes";
+
+  const clave = (f) =>
+    modo === "dia"
+      ? dateAInput(f)
+      : modo === "semana"
+      ? dateAInput(lunesDe(f))
+      : `${f.getFullYear()}-${p2(f.getMonth() + 1)}`;
+
+  const acum = new Map();
+  con.forEach(({ f, v }) => acum.set(clave(f), (acum.get(clave(f)) || 0) + v));
+
+  const puntos = [];
+  const cur =
+    modo === "dia"
+      ? new Date(min)
+      : modo === "semana"
+      ? lunesDe(min)
+      : new Date(min.getFullYear(), min.getMonth(), 1);
+
+  while (cur <= max) {
+    const d = new Date(cur);
+    const corto = `${d.getDate()}/${d.getMonth() + 1}`;
+    puntos.push({
+      label:
+        modo === "mes"
+          ? d.toLocaleDateString("es-PE", { month: "short" })
+          : corto,
+      largo:
+        modo === "dia"
+          ? d.toLocaleDateString("es-PE", { weekday: "short", day: "numeric", month: "short" })
+          : modo === "semana"
+          ? `Semana del ${corto}`
+          : d.toLocaleDateString("es-PE", { month: "long", year: "numeric" }),
+      valor: redondear(acum.get(clave(d)) || 0),
+    });
+    if (modo === "dia") cur.setDate(cur.getDate() + 1);
+    else if (modo === "semana") cur.setDate(cur.getDate() + 7);
+    else cur.setMonth(cur.getMonth() + 1);
+  }
+  return { modo, puntos };
+}
+
+const METRICAS_VEH = [
+  { id: "gasto", label: "Gasto", valor: (v) => v.gasto, fmt: fmtSoles },
+  { id: "galones", label: "Galones", valor: (v) => v.galones, fmt: fmtGal },
+  { id: "peso", label: "Peso (tn)", valor: (v) => v.peso, fmt: (n) => `${fmt(n)} tn` },
+  {
+    id: "gal_tn",
+    label: "Gal por tn",
+    valor: (v) => v.gal_tn,
+    fmt: (n) => `${fmt(n)} gal/tn`,
+    menor: true,
+    py: true,
+  },
+  {
+    id: "sol_tn",
+    label: "S/ por tn",
+    valor: (v) => v.sol_tn,
+    fmt: fmtSoles,
+    menor: true,
+    py: true,
+  },
+  { id: "precio_prom", label: "Precio galón", valor: (v) => v.precio_prom, fmt: fmtSoles, py: true },
+];
 
 /* ---------- Iconos ---------- */
 
@@ -158,6 +288,281 @@ const IconGota = (p) => (
     <path d="M10 3s5 5.2 5 8.6A5 5 0 015 11.6C5 8.2 10 3 10 3z" />
   </Icono>
 );
+const IconRefrescar = (p) => (
+  <Icono {...p}>
+    <path d="M16 10a6 6 0 11-1.8-4.3M16 4v3.5h-3.5" />
+  </Icono>
+);
+
+/* ---------- Skeletons (pantallas de carga) ---------- */
+
+const Skel = ({ w = "100%", h = 14, r = 8, style }) => (
+  <span className="cb-skel" style={{ width: w, height: h, borderRadius: r, ...style }} />
+);
+
+function SkeletonKpis({ n }) {
+  return (
+    <div className={`cb-kpis ${n === 4 ? "cb-kpis-4" : ""}`} aria-hidden="true">
+      {Array.from({ length: n }).map((_, i) => (
+        <div className="cb-kpi" key={i}>
+          <Skel w="55%" h={14} />
+          <Skel w="38%" h={34} r={10} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function SkeletonTarjetas() {
+  return (
+    <ul className="cb-list" aria-busy="true" aria-label="Cargando registros">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <li className="cb-card" key={i}>
+          <div className="cb-card-head">
+            <Skel w={150} h={56} r={11} />
+            <Skel w={110} h={30} r={999} />
+          </div>
+          <div className="cb-card-body">
+            <div className="cb-chofer">
+              <Skel w={42} h={42} r={999} style={{ flex: "none" }} />
+              <div style={{ flex: 1, display: "grid", gap: 8 }}>
+                <Skel w="60%" h={14} />
+                <Skel w="40%" h={11} />
+              </div>
+            </div>
+            <Skel h={62} r={16} />
+            <div className="cb-peso cb-peso-3">
+              <Skel h={64} r={14} />
+              <Skel h={64} r={14} />
+              <Skel h={64} r={14} />
+            </div>
+          </div>
+          <div className="cb-card-foot">
+            <Skel w={80} h={12} />
+            <Skel w={76} h={34} r={11} />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function SkeletonGrafico({ alto = 220 }) {
+  return (
+    <div aria-hidden="true" className="cb-skel-chart">
+      <Skel w="35%" h={16} />
+      <Skel h={alto} r={16} />
+    </div>
+  );
+}
+
+/* ---------- Gráficos (SVG, sin librerías) ---------- */
+
+function GraficoLinea({ puntos, formato, base }) {
+  const [hover, setHover] = useState(null);
+  const W = 640;
+  const H = 250;
+  const ML = 50;
+  const MR = 14;
+  const MT = 12;
+  const MB = 30;
+  const iw = W - ML - MR;
+  const ih = H - MT - MB;
+  const n = puntos.length;
+  const max = techo(Math.max(0, ...puntos.map((p) => p.valor)));
+
+  const x = (i) => ML + (n === 1 ? iw / 2 : (i / (n - 1)) * iw);
+  const y = (v) => MT + ih - (v / max) * ih;
+
+  const conI = puntos.map((p, i) => ({ ...p, i }));
+  const reales = conI.filter((p) => !p.pred);
+  const preds = conI.filter((p) => p.pred);
+  const ruta = (arr) =>
+    arr.map((p, k) => `${k ? "L" : "M"}${x(p.i).toFixed(1)} ${y(p.valor).toFixed(1)}`).join(" ");
+  const rutaPred = preds.length ? ruta([...reales.slice(-1), ...preds]) : "";
+  const area =
+    reales.length > 1
+      ? `${ruta(reales)} L${x(reales[reales.length - 1].i).toFixed(1)} ${y(0)} L${x(
+          reales[0].i
+        ).toFixed(1)} ${y(0)} Z`
+      : "";
+
+  const paso = Math.max(1, Math.ceil(n / 6));
+  const bw = n === 1 ? iw : iw / (n - 1);
+  const act = hover != null ? puntos[hover] : null;
+
+  return (
+    <div className="cb-chart" onMouseLeave={() => setHover(null)}>
+      <div className="cb-readout">
+        <span>{act ? act.largo : base.texto}</span>
+        <strong>{formato(act ? act.valor : base.valor)}</strong>
+      </div>
+
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Gráfico de líneas">
+        {[0, 1, 2, 3, 4].map((k) => {
+          const v = (max * k) / 4;
+          return (
+            <g key={k}>
+              <line className="cb-grid-line" x1={ML} x2={W - MR} y1={y(v)} y2={y(v)} />
+              <text className="cb-axis" x={ML - 8} y={y(v) + 4} textAnchor="end">
+                {abreviar(v)}
+              </text>
+            </g>
+          );
+        })}
+
+        {area && <path className="cb-area" d={area} />}
+        {reales.length > 0 && <path className="cb-line" d={ruta(reales)} fill="none" />}
+        {rutaPred && <path className="cb-line cb-line-pred" d={rutaPred} fill="none" />}
+
+        {hover != null && (
+          <line className="cb-guide" x1={x(hover)} x2={x(hover)} y1={MT} y2={MT + ih} />
+        )}
+
+        {conI.map((p) => (
+          <circle
+            key={p.i}
+            className={`cb-dot ${p.pred ? "is-pred" : ""} ${hover === p.i ? "is-on" : ""}`}
+            cx={x(p.i)}
+            cy={y(p.valor)}
+            r={hover === p.i ? 5 : 3.5}
+          />
+        ))}
+
+        {conI.map(
+          (p) =>
+            p.i % paso === 0 && (
+              <text
+                key={`x${p.i}`}
+                className="cb-axis"
+                x={x(p.i)}
+                y={H - 8}
+                textAnchor="middle"
+              >
+                {p.label}
+              </text>
+            )
+        )}
+
+        {conI.map((p) => (
+          <rect
+            key={`h${p.i}`}
+            x={x(p.i) - bw / 2}
+            y={MT}
+            width={bw}
+            height={ih}
+            fill="transparent"
+            onMouseEnter={() => setHover(p.i)}
+            onClick={() => setHover(p.i)}
+          />
+        ))}
+      </svg>
+    </div>
+  );
+}
+
+function Barras({ items, formato }) {
+  const max = Math.max(0, ...items.map((i) => i.valor)) || 1;
+  return (
+    <ul className="cb-bars">
+      {items.map((it, k) => (
+        <li key={it.label}>
+          <span className="cb-plate cb-plate-mini">{it.label}</span>
+          <div className="cb-bar-track">
+            <span
+              className={`cb-bar-fill ${it.mejor ? "is-best" : ""}`}
+              style={{ width: `${Math.max(3, (it.valor / max) * 100)}%`, animationDelay: `${k * 40}ms` }}
+            />
+          </div>
+          <strong>{formato(it.valor)}</strong>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Dona({ items, formato }) {
+  const total = items.reduce((a, i) => a + i.valor, 0);
+  let acum = 0;
+  return (
+    <div className="cb-donut-wrap">
+      <svg viewBox="0 0 42 42" className="cb-donut" role="img" aria-label="Gráfico circular">
+        <circle cx="21" cy="21" r="15.9155" fill="none" stroke="#eef0f4" strokeWidth="6" />
+        {items.map((it) => {
+          const pct = total ? (it.valor / total) * 100 : 0;
+          const el = (
+            <circle
+              key={it.label}
+              cx="21"
+              cy="21"
+              r="15.9155"
+              fill="none"
+              stroke={it.color}
+              strokeWidth="6"
+              strokeDasharray={`${pct} ${100 - pct}`}
+              strokeDashoffset={25 - acum}
+            />
+          );
+          acum += pct;
+          return el;
+        })}
+        <text x="21" y="20" textAnchor="middle" className="cb-donut-num">
+          {fmt(total)}
+        </text>
+        <text x="21" y="26" textAnchor="middle" className="cb-donut-sub">
+          tn
+        </text>
+      </svg>
+
+      <ul className="cb-legend">
+        {items.map((it) => (
+          <li key={it.label}>
+            <i style={{ background: it.color }} />
+            <span>{it.label}</span>
+            <strong>{formato(it.valor)}</strong>
+            <em>{total ? Math.round((it.valor / total) * 100) : 0}%</em>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Alternar({ opciones, valor, onChange, label }) {
+  return (
+    <div className="cb-seg" role="group" aria-label={label}>
+      {opciones.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          disabled={o.off}
+          title={o.off ? "Requiere el análisis de Python" : undefined}
+          aria-pressed={valor === o.id}
+          className={valor === o.id ? "is-active" : ""}
+          onClick={() => onChange(o.id)}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function SinServidor({ onReintentar }) {
+  return (
+    <div className="cb-offline">
+      <strong>No se pudo conectar con el análisis de Python</strong>
+      <p>
+        Revisa que la función <code>analisis</code> esté desplegada y que{" "}
+        <code>URL_ANALISIS</code> al inicio del archivo tenga su URL.
+      </p>
+      <button type="button" className="cb-btn cb-btn-ghost" onClick={onReintentar}>
+        <IconRefrescar size={16} />
+        Reintentar
+      </button>
+    </div>
+  );
+}
 
 /* ---------- Panel lateral (en celular sube desde abajo) ---------- */
 
@@ -229,6 +634,7 @@ function SelectorVehiculo({ value, opciones, onChange }) {
           <>
             <span className="cb-plate cb-plate-mini">{sel.placa}</span>
             <span className="cb-select-text">{sel.chofer || "Sin chofer"}</span>
+            {sel.lleva && <span className="cb-tag-carreta">+ carreta</span>}
           </>
         ) : (
           <span className="cb-select-text cb-placeholder">Elige un vehículo</span>
@@ -264,6 +670,7 @@ function SelectorVehiculo({ value, opciones, onChange }) {
                   >
                     <span className="cb-plate cb-plate-mini">{v.placa || "S/P"}</span>
                     <span className="cb-select-text">{v.chofer || "Sin chofer"}</span>
+                    {v.lleva && <span className="cb-tag-carreta">+ carreta</span>}
                   </button>
                 </li>
               ))
@@ -280,21 +687,45 @@ function SelectorVehiculo({ value, opciones, onChange }) {
 function ControlCombustible() {
   const navigate = useNavigate();
 
-  const [registros, setRegistros] = useState([]);
+  const [viajes, setViajes] = useState([]);
+  const [consumos, setConsumos] = useState([]);
   const [vehiculos, setVehiculos] = useState([]);
-  const [cargando, setCargando] = useState(true);
+  const [listo, setListo] = useState({ viaje: false, consumo: false });
   const [errorCarga, setErrorCarga] = useState("");
 
-  const [panel, setPanel] = useState(false);
-  const [form, setForm] = useState(formVacio);
+  // Pestaña activa: "viaje", "consumo" o "graficos"
+  const [tab, setTab] = useState("viaje");
+
+  // Panel de registro de viaje
+  const [panelViaje, setPanelViaje] = useState(false);
+  const [form, setForm] = useState(formViajeVacio);
   const [errores, setErrores] = useState({});
   const [editando, setEditando] = useState(null);
 
+  // Panel de consumo
+  const [panelConsumo, setPanelConsumo] = useState(false);
+  const [formC, setFormC] = useState(formConsumoVacio);
+  const [erroresC, setErroresC] = useState({});
+  const [editandoC, setEditandoC] = useState(null);
+
+  // Filtros
   const [busqueda, setBusqueda] = useState("");
   const [filtro, setFiltro] = useState("todos");
-  const [ventanaId, setVentanaId] = useState("todas");
+  const [desde, setDesde] = useState("");
+  const [hasta, setHasta] = useState("");
+  const [placasSel, setPlacasSel] = useState([]);
 
-  // Registros y vehículos en tiempo real (espera a que Firebase restaure la sesión)
+  // Gráficos
+  const [metricaTiempo, setMetricaTiempo] = useState("gasto");
+  const [metricaVeh, setMetricaVeh] = useState("gasto");
+  const [metricaPred, setMetricaPred] = useState("gasto");
+
+  // Análisis de Python
+  const [analisis, setAnalisis] = useState(null);
+  const [estadoAn, setEstadoAn] = useState("idle"); // idle | cargando | ok | error
+  const [refrescar, setRefrescar] = useState(0);
+
+  // Todo en tiempo real (espera a que Firebase restaure la sesión)
   useEffect(() => {
     let stops = [];
 
@@ -303,13 +734,13 @@ function ControlCombustible() {
       stops = [];
 
       if (!user) {
-        setCargando(false);
+        setListo({ viaje: true, consumo: true });
         return;
       }
 
-      stops.push(
+      const leer = (nombre, coleccion, clave, guardar) =>
         onSnapshot(
-          collection(db, COL_CONTROL),
+          collection(db, coleccion),
           { includeMetadataChanges: true },
           (snap) => {
             const lista = snap.docs
@@ -319,21 +750,23 @@ function ControlCombustible() {
                 pendiente: d.metadata.hasPendingWrites,
               }))
               .sort((a, b) => orden(b) - orden(a));
-            setRegistros(lista);
+            guardar(lista);
             setErrorCarga("");
-            setCargando(false);
+            setListo((l) => (l[clave] ? l : { ...l, [clave]: true }));
           },
           (err) => {
             console.log(err);
             setErrorCarga(
               err.code === "permission-denied"
-                ? "No tienes permisos para ver el control de combustible. Revisa las reglas de Firestore."
+                ? `No tienes permisos para ver ${nombre}. Revisa las reglas de Firestore.`
                 : err.message
             );
-            setCargando(false);
+            setListo((l) => ({ ...l, [clave]: true }));
           }
-        )
-      );
+        );
+
+      stops.push(leer("los registros de viaje", COL_CONTROL, "viaje", setViajes));
+      stops.push(leer("los consumos de combustible", COL_CONSUMO, "consumo", setConsumos));
 
       stops.push(
         onSnapshot(
@@ -341,11 +774,15 @@ function ControlCombustible() {
           (snap) =>
             setVehiculos(
               snap.docs
-                .map((d) => ({
-                  id: d.id,
-                  placa: d.data().placa || "",
-                  chofer: d.data().chofer || "",
-                }))
+                .map((d) => {
+                  const x = d.data();
+                  return {
+                    id: d.id,
+                    placa: x.placa || "",
+                    chofer: x.chofer || "",
+                    lleva: !!x.carreta?.activo, // camión + carreta = 2 pesos
+                  };
+                })
                 .sort((a, b) => a.placa.localeCompare(b.placa))
             ),
           (err) => console.log(err)
@@ -359,33 +796,72 @@ function ControlCombustible() {
     };
   }, []);
 
+  const cargando =
+    tab === "viaje" ? !listo.viaje : tab === "consumo" ? !listo.consumo : !(listo.viaje && listo.consumo);
+
+  // Registros de la pestaña activa (viaje / consumo)
+  const base = tab === "viaje" ? viajes : consumos;
+
+  // Placas que tienen registros, en orden alfabético
+  const placasLista = useMemo(() => {
+    const fuente = tab === "viaje" ? viajes : tab === "consumo" ? consumos : [...viajes, ...consumos];
+    const mapa = new Map();
+    fuente.forEach((r) => {
+      if (!r.n_carro) return;
+      const act = mapa.get(r.n_carro) || { placa: r.n_carro, total: 0 };
+      act.total += 1;
+      mapa.set(r.n_carro, act);
+    });
+    return [...mapa.values()].sort((a, b) => a.placa.localeCompare(b.placa));
+  }, [tab, viajes, consumos]);
+
+  // Si una placa ya no tiene registros, deja de estar seleccionada
+  useEffect(() => {
+    if (!listo.viaje || !listo.consumo) return;
+    setPlacasSel((sel) => {
+      const todas = new Set([...viajes, ...consumos].map((r) => r.n_carro));
+      const validas = sel.filter((p) => todas.has(p));
+      return validas.length === sel.length ? sel : validas;
+    });
+  }, [viajes, consumos, listo]);
+
+  const cambiarTab = (id) => {
+    if (id === tab) return;
+    setTab(id);
+    setFiltro("todos");
+    setBusqueda("");
+  };
+
+  /* ---------- Registro de viaje ---------- */
+
   const cambiar = (campo, valor) => {
     setForm((f) => ({ ...f, [campo]: valor }));
     setErrores((e) => ({ ...e, [campo]: "" }));
   };
 
-  const cerrarPanel = useCallback(() => {
-    setPanel(false);
-    setForm(formVacio());
+  const cerrarPanelViaje = useCallback(() => {
+    setPanelViaje(false);
+    setForm(formViajeVacio());
     setErrores({});
     setEditando(null);
   }, []);
 
-  const abrirNuevo = () => {
-    setForm(formVacio());
+  const abrirNuevoViaje = () => {
+    setForm(formViajeVacio());
     setErrores({});
     setEditando(null);
-    setPanel(true);
+    cambiarTab("viaje");
+    setPanelViaje(true);
   };
 
-  const iniciarEdicion = (r) => {
+  const iniciarEdicionViaje = (r) => {
     const veh =
       vehiculos.find((v) => v.id === r.vehiculo_id) ||
       vehiculos.find((v) => v.placa === r.n_carro);
     setForm({
       vehiculoId: veh?.id || "",
       nguia: r.nguia || "",
-      flete: r.flete ?? "",
+      flete: tipoFlete(r.flete) ? r.flete : "", // los fletes antiguos (número) hay que volver a elegirlos
       fecha: aInput(r.fecha) || hoyISO(),
       hora: r.hora || ahoraHM(),
       cod_campo: r.campo?.cod_campo || "",
@@ -393,53 +869,56 @@ function ControlCombustible() {
       nombre: r.campo?.nombre || "",
       peso1: r.peso?.peso1 ?? "",
       peso2: r.peso?.peso2 ?? "",
-      usaComb: !!r.combustible,
-      combFecha: aInput(r.combustible?.fecha) || hoyISO(),
-      combHora: r.combustible?.hora || ahoraHM(),
     });
     setErrores({});
     setEditando(r.id);
-    setPanel(true);
+    setPanelViaje(true);
   };
 
-  const total = redondear(num(form.peso1) + num(form.peso2));
+  // Vehículo elegido en el formulario y cuántos pesos lleva
+  const vehForm = vehiculos.find((v) => v.id === form.vehiculoId);
+  const lleva = !!vehForm?.lleva;
+  const total = redondear(num(form.peso1) + (lleva ? num(form.peso2) : 0));
 
   // Campos usados antes, para rellenar con un toque
   const camposRecientes = useMemo(() => {
     const vistos = new Map();
-    registros.forEach((r) => {
+    viajes.forEach((r) => {
       const c = r.campo;
       if (c?.cod_campo && !vistos.has(c.cod_campo)) vistos.set(c.cod_campo, c);
     });
     return [...vistos.values()].slice(0, 6);
-  }, [registros]);
+  }, [viajes]);
 
-  const validar = () => {
+  const validarViaje = () => {
     const e = {};
     if (!form.vehiculoId) e.vehiculoId = "Elige un vehículo";
     if (!form.nguia.trim()) e.nguia = "Escribe el número de guía";
+    if (!form.flete) e.flete = "Elige el tipo de flete";
     if (!form.fecha) e.fecha = "Elige la fecha";
     if (!form.hora) e.hora = "Elige la hora";
     if (!form.cod_campo.trim()) e.cod_campo = "Escribe el código del campo";
-    if (form.usaComb && (!form.combFecha || !form.combHora))
-      e.comb = "Completa la fecha y la hora de la carga";
     setErrores(e);
     return Object.keys(e).length === 0;
   };
 
-  const guardar = (ev) => {
+  const guardarViaje = (ev) => {
     ev.preventDefault();
-    if (!validar()) return;
+    if (!validarViaje()) return;
 
     const veh = vehiculos.find((v) => v.id === form.vehiculoId);
     if (!veh) return;
+
+    const peso1 = num(form.peso1);
+    const peso2 = veh.lleva ? num(form.peso2) : 0;
 
     const datos = {
       n_carro: veh.placa,
       chofer: veh.chofer,
       vehiculo_id: veh.id,
+      con_carreta: veh.lleva,
       nguia: form.nguia.trim(),
-      flete: num(form.flete),
+      flete: form.flete,
       fecha: aTexto(form.fecha),
       hora: form.hora,
       campo: {
@@ -447,24 +926,17 @@ function ControlCombustible() {
         lugar: form.lugar.trim(),
         nombre: form.nombre.trim(),
       },
-      peso: { peso1: num(form.peso1), peso2: num(form.peso2), total },
+      peso: { peso1, peso2, total: redondear(peso1 + peso2) },
     };
-    const combustible = form.usaComb
-      ? { fecha: aTexto(form.combFecha), hora: form.combHora }
-      : null;
 
     // No esperamos al servidor: la tarjeta aparece al instante como "Guardando…"
     let promesa;
     if (editando) {
-      promesa = updateDoc(doc(db, COL_CONTROL, editando), {
-        ...datos,
-        combustible: combustible || deleteField(),
-      });
+      promesa = updateDoc(doc(db, COL_CONTROL, editando), datos);
     } else {
       const ref = doc(collection(db, COL_CONTROL)); // el id del campo = id del documento
       promesa = setDoc(ref, {
         ...datos,
-        ...(combustible ? { combustible } : {}),
         id: ref.id,
         uid: auth.currentUser?.uid || null,
         creado: serverTimestamp(),
@@ -472,13 +944,109 @@ function ControlCombustible() {
     }
 
     promesa.catch(alertar);
-    cerrarPanel();
+    cerrarPanelViaje();
   };
 
-  const eliminar = (r) => {
+  const eliminarViaje = (r) => {
     if (!window.confirm(`¿Eliminar la guía ${r.nguia}?`)) return;
-    if (editando === r.id) cerrarPanel();
+    if (editando === r.id) cerrarPanelViaje();
     deleteDoc(doc(db, COL_CONTROL, r.id)).catch(alertar);
+  };
+
+  /* ---------- Consumo de combustible ---------- */
+
+  const cambiarC = (campo, valor) => {
+    setFormC((f) => ({ ...f, [campo]: valor }));
+    setErroresC((e) => ({ ...e, [campo]: "" }));
+  };
+
+  const cerrarPanelConsumo = useCallback(() => {
+    setPanelConsumo(false);
+    setFormC(formConsumoVacio());
+    setErroresC({});
+    setEditandoC(null);
+  }, []);
+
+  const abrirNuevoConsumo = () => {
+    setFormC(formConsumoVacio());
+    setErroresC({});
+    setEditandoC(null);
+    cambiarTab("consumo");
+    setPanelConsumo(true);
+  };
+
+  const iniciarEdicionConsumo = (r) => {
+    const veh =
+      vehiculos.find((v) => v.id === r.vehiculo_id) ||
+      vehiculos.find((v) => v.placa === r.n_carro);
+    setFormC({
+      vehiculoId: veh?.id || "",
+      fecha: aInput(r.fecha) || hoyISO(),
+      hora: r.hora || ahoraHM(),
+      precio: r.precio_galon ?? "",
+      galones: r.galones ?? "",
+    });
+    setErroresC({});
+    setEditandoC(r.id);
+    setPanelConsumo(true);
+  };
+
+  // Total pagado = precio del galón × galones echados
+  const totalPagado = redondear(num(formC.precio) * num(formC.galones));
+
+  const validarConsumo = () => {
+    const e = {};
+    if (!formC.vehiculoId) e.vehiculoId = "Elige un vehículo";
+    if (!formC.fecha) e.fecha = "Elige la fecha";
+    if (!formC.hora) e.hora = "Elige la hora";
+    if (num(formC.precio) <= 0) e.precio = "Escribe el precio del galón";
+    if (num(formC.galones) <= 0) e.galones = "Escribe los galones echados";
+    setErroresC(e);
+    return Object.keys(e).length === 0;
+  };
+
+  const guardarConsumo = (ev) => {
+    ev.preventDefault();
+    if (!validarConsumo()) return;
+
+    const veh = vehiculos.find((v) => v.id === formC.vehiculoId);
+    if (!veh) return;
+
+    const precio = num(formC.precio);
+    const galones = num(formC.galones);
+
+    const datos = {
+      n_carro: veh.placa,
+      chofer: veh.chofer,
+      vehiculo_id: veh.id,
+      fecha: aTexto(formC.fecha),
+      hora: formC.hora,
+      precio_galon: precio,
+      galones,
+      total: redondear(precio * galones),
+    };
+
+    let promesa;
+    if (editandoC) {
+      promesa = updateDoc(doc(db, COL_CONSUMO, editandoC), datos);
+    } else {
+      const ref = doc(collection(db, COL_CONSUMO));
+      promesa = setDoc(ref, {
+        ...datos,
+        id: ref.id,
+        uid: auth.currentUser?.uid || null,
+        creado: serverTimestamp(),
+      });
+    }
+
+    promesa.catch(alertar);
+    cerrarPanelConsumo();
+  };
+
+  const eliminarConsumo = (r) => {
+    if (!window.confirm(`¿Eliminar el consumo de ${r.n_carro} del ${r.fecha}?`)) return;
+    if (editandoC === r.id) cerrarPanelConsumo();
+    deleteDoc(doc(db, COL_CONSUMO, r.id)).catch(alertar);
   };
 
   /* ---------- Filtros ---------- */
@@ -487,132 +1055,873 @@ function ControlCombustible() {
 
   const conteo = useMemo(
     () => ({
-      todos: registros.length,
-      hoy: registros.filter((r) => r.fecha === hoyTexto).length,
-      con: registros.filter((r) => !!r.combustible).length,
-      sin: registros.filter((r) => !r.combustible).length,
+      todos: viajes.length,
+      hoy: viajes.filter((r) => r.fecha === hoyTexto).length,
+      quemada: viajes.filter((r) => r.flete === "quemada").length,
+      sinquemar: viajes.filter((r) => r.flete === "sinquemar").length,
+      paja: viajes.filter((r) => r.flete === "paja").length,
     }),
-    [registros, hoyTexto]
+    [viajes, hoyTexto]
   );
 
-  const ventana = VENTANAS.find((v) => v.id === ventanaId);
+  const conteoC = useMemo(
+    () => ({
+      todos: consumos.length,
+      hoy: consumos.filter((r) => r.fecha === hoyTexto).length,
+    }),
+    [consumos, hoyTexto]
+  );
+
+  const rangoActivo = Boolean(desde || hasta);
+  const ini = desde ? inicioDeDia(deInput(desde)).getTime() : -Infinity;
+  const fin = hasta ? inicioDeDia(deInput(hasta)).getTime() : Infinity;
+
+  // Placas + rango de fechas (se usa en listas y gráficos)
+  const pasaBase = useCallback(
+    (r) => {
+      if (placasSel.length && !placasSel.includes(r.n_carro)) return false;
+      if (ini !== -Infinity || fin !== Infinity) {
+        const f = parseFecha(r.fecha);
+        if (!f) return false;
+        const t = inicioDeDia(f).getTime();
+        if (t < ini || t > fin) return false;
+      }
+      return true;
+    },
+    [placasSel, ini, fin]
+  );
 
   const filtrados = useMemo(() => {
+    if (tab === "graficos") return [];
     const b = busqueda.trim().toLowerCase();
-    return registros.filter((r) => {
+    return base.filter((r) => {
+      if (!pasaBase(r)) return false;
       if (filtro === "hoy" && r.fecha !== hoyTexto) return false;
-      if (filtro === "con" && !r.combustible) return false;
-      if (filtro === "sin" && r.combustible) return false;
-
-      if (ventana.dias !== null) {
-        const f = parseFecha(r.fecha);
-        if (!f || diasEntre(f, new Date()) > ventana.dias) return false;
-      }
+      if (["quemada", "sinquemar", "paja"].includes(filtro) && r.flete !== filtro) return false;
 
       if (!b) return true;
-      return [r.n_carro, r.chofer, r.nguia, r.campo?.cod_campo, r.campo?.nombre, r.campo?.lugar]
-        .filter(Boolean)
-        .some((t) => String(t).toLowerCase().includes(b));
+      const textos =
+        tab === "viaje"
+          ? [
+              r.n_carro,
+              r.chofer,
+              r.nguia,
+              r.campo?.cod_campo,
+              r.campo?.nombre,
+              r.campo?.lugar,
+              tipoFlete(r.flete)?.label,
+            ]
+          : [r.n_carro, r.chofer];
+      return textos.filter(Boolean).some((t) => String(t).toLowerCase().includes(b));
     });
-  }, [registros, busqueda, filtro, ventana, hoyTexto]);
+  }, [base, tab, busqueda, filtro, hoyTexto, pasaBase]);
 
-  const KPIS = [
+  // Sumas de los consumos que se están viendo
+  const sumas = useMemo(() => {
+    if (tab !== "consumo") return { galones: 0, pagado: 0 };
+    return filtrados.reduce(
+      (a, r) => ({ galones: a.galones + num(r.galones), pagado: a.pagado + num(r.total) }),
+      { galones: 0, pagado: 0 }
+    );
+  }, [filtrados, tab]);
+
+  const KPIS_VIAJE = [
     { id: "todos", label: "Total" },
     { id: "hoy", label: "Hoy" },
-    { id: "con", label: "Con combustible" },
-    { id: "sin", label: "Sin combustible" },
+    { id: "quemada", label: "Quemada" },
+    { id: "sinquemar", label: "Sin quemar" },
+    { id: "paja", label: "Paja" },
   ];
 
-  const hayFiltros = filtro !== "todos" || ventanaId !== "todas" || busqueda.trim() !== "";
+  const hayFiltros = filtro !== "todos" || rangoActivo || placasSel.length > 0 || busqueda.trim() !== "";
+
   const limpiarFiltros = () => {
     setFiltro("todos");
-    setVentanaId("todas");
+    setDesde("");
+    setHasta("");
+    setPlacasSel([]);
     setBusqueda("");
   };
+
+  // Desde nunca pasa de Hasta
+  const cambiarDesde = (v) => {
+    setDesde(v);
+    if (v && hasta && v > hasta) setHasta(v);
+  };
+  const cambiarHasta = (v) => {
+    setHasta(v);
+    if (v && desde && v < desde) setDesde(v);
+  };
+
+  const alternarPlaca = (placa) =>
+    setPlacasSel((sel) => (sel.includes(placa) ? sel.filter((p) => p !== placa) : [...sel, placa]));
+
+  const totalTab = tab === "viaje" ? viajes.length : consumos.length;
+
+  /* ---------- Datos de los gráficos ---------- */
+
+  const viajesF = useMemo(() => (tab === "graficos" ? viajes.filter(pasaBase) : []), [tab, viajes, pasaBase]);
+  const consumosF = useMemo(
+    () => (tab === "graficos" ? consumos.filter(pasaBase) : []),
+    [tab, consumos, pasaBase]
+  );
+
+  const resumenG = useMemo(() => {
+    const galones = consumosF.reduce((a, r) => a + num(r.galones), 0);
+    const gasto = consumosF.reduce((a, r) => a + num(r.total), 0);
+    const peso = viajesF.reduce((a, r) => a + num(r.peso?.total), 0);
+    return { galones, gasto, peso, precio: galones ? gasto / galones : 0 };
+  }, [consumosF, viajesF]);
+
+  const serieTiempo = useMemo(
+    () =>
+      construirSerie(consumosF, (r) => (metricaTiempo === "gasto" ? num(r.total) : num(r.galones))),
+    [consumosF, metricaTiempo]
+  );
+
+  const formatoTiempo = metricaTiempo === "gasto" ? fmtSoles : fmtGal;
+
+  // Peso por tipo de flete
+  const porFlete = useMemo(() => {
+    const m = new Map();
+    viajesF.forEach((r) => {
+      const t = tipoFlete(r.flete);
+      const k = t ? t.id : "none";
+      const a = m.get(k) || {
+        label: t ? t.corto : "Sin tipo",
+        color: t ? t.color : "#98a2b3",
+        valor: 0,
+      };
+      a.valor += num(r.peso?.total);
+      m.set(k, a);
+    });
+    return [...m.values()].filter((x) => x.valor > 0).sort((a, b) => b.valor - a.valor);
+  }, [viajesF]);
+
+  // Comparación básica por vehículo (sin Python)
+  const vehLocal = useMemo(() => {
+    const m = new Map();
+    const get = (r) => {
+      if (!r.n_carro) return null;
+      if (!m.has(r.n_carro))
+        m.set(r.n_carro, {
+          placa: r.n_carro,
+          chofer: r.chofer || "",
+          viajes: 0,
+          cargas: 0,
+          peso: 0,
+          galones: 0,
+          gasto: 0,
+        });
+      return m.get(r.n_carro);
+    };
+    viajesF.forEach((r) => {
+      const v = get(r);
+      if (v) {
+        v.viajes += 1;
+        v.peso += num(r.peso?.total);
+      }
+    });
+    consumosF.forEach((r) => {
+      const v = get(r);
+      if (v) {
+        v.cargas += 1;
+        v.galones += num(r.galones);
+        v.gasto += num(r.total);
+      }
+    });
+    return [...m.values()]
+      .map((v) => ({
+        ...v,
+        peso: redondear(v.peso),
+        galones: redondear(v.galones),
+        gasto: redondear(v.gasto),
+      }))
+      .sort((a, b) => b.gasto - a.gasto);
+  }, [viajesF, consumosF]);
+
+  const vehiculosGraf = analisis?.vehiculos || vehLocal;
+  const metrica =
+    METRICAS_VEH.find((m) => m.id === metricaVeh && (!m.py || analisis)) || METRICAS_VEH[0];
+
+  const itemsVeh = useMemo(() => {
+    const lista = vehiculosGraf
+      .map((v) => ({ label: v.placa, valor: metrica.valor(v) }))
+      .filter((x) => x.valor != null && x.valor > 0);
+    lista.sort((a, b) => (metrica.menor ? a.valor - b.valor : b.valor - a.valor));
+    if (metrica.menor && lista.length > 1) lista[0].mejor = true;
+    return lista;
+  }, [vehiculosGraf, metrica]);
+
+  // Predicción (Python)
+  const pred = analisis?.prediccion;
+  const puntosPred = useMemo(() => {
+    if (!pred?.suficiente) return [];
+    const campo = metricaPred === "gasto" ? "gasto" : "galones";
+    const mapear = (b, esPred) => ({
+      label: dm(b.desde),
+      largo: `Semana del ${dm(b.desde)} al ${dm(b.hasta)}${esPred ? " · estimado" : ""}`,
+      valor: b[campo],
+      pred: esPred,
+    });
+    return [...pred.historial.map((b) => mapear(b, false)), ...pred.proximas.map((b) => mapear(b, true))];
+  }, [pred, metricaPred]);
+
+  const hayDatosG = viajesF.length > 0 || consumosF.length > 0;
+
+  /* ---------- Conexión con Python ---------- */
+
+  const firma = useMemo(
+    () =>
+      `${viajes.length}|${consumos.length}|${consumos.reduce((a, r) => a + num(r.total), 0)}|${viajes.reduce(
+        (a, r) => a + num(r.peso?.total),
+        0
+      )}`,
+    [viajes, consumos]
+  );
+
+  const placasClave = placasSel.join(",");
+
+  useEffect(() => {
+    if (tab !== "graficos" || !listo.viaje || !listo.consumo) return;
+
+    const ctrl = new AbortController();
+    setEstadoAn("cargando");
+
+    const t = setTimeout(async () => {
+      try {
+        const qs = new URLSearchParams();
+        if (desde) qs.set("desde", desde);
+        if (hasta) qs.set("hasta", hasta);
+        if (placasClave) qs.set("placas", placasClave);
+        const idToken = await auth.currentUser?.getIdToken();
+        const res = await fetch(`${URL_ANALISIS}?${qs}`, {
+          signal: ctrl.signal,
+          headers: idToken ? { Authorization: `Bearer ${idToken}` } : {},
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        setAnalisis(await res.json());
+        setEstadoAn("ok");
+      } catch (e) {
+        if (e.name === "AbortError") return;
+        console.log(e);
+        setAnalisis(null);
+        setEstadoAn("error");
+      }
+    }, 500);
+
+    return () => {
+      clearTimeout(t);
+      ctrl.abort();
+    };
+  }, [tab, listo, desde, hasta, placasClave, firma, refrescar]);
+
+  const cargandoAn = estadoAn === "cargando";
+
+  /* ---------- Pantalla ---------- */
 
   return (
     <div className="cb-page">
       <div className="cb-wrap">
         {/* ---------- Encabezado ---------- */}
         <header className="cb-top">
-          <div>
+          <div className="cb-top-text">
             <button type="button" className="cb-back" onClick={() => navigate("/dashboard")}>
               <IconAtras size={16} />
               Volver al panel
             </button>
-            <h1>Control de combustible</h1>
-            <p>Guías, campos, pesos y cargas de combustible por vehículo.</p>
+            <h1 className="cb-title">Control de combustible</h1>
+            <p className="cb-sub">Registros de viaje, consumos y gráficos por vehículo.</p>
           </div>
 
-          <button type="button" className="cb-btn cb-btn-primary" onClick={abrirNuevo}>
-            <IconMas size={18} />
-            Nuevo registro
-          </button>
+          <div className="cb-actions">
+            <button type="button" className="cb-btn cb-btn-soft" onClick={abrirNuevoConsumo}>
+              <IconGota size={18} />
+              Agregar consumo
+            </button>
+            <button type="button" className="cb-btn cb-btn-primary" onClick={abrirNuevoViaje}>
+              <IconMas size={18} />
+              Registro de viaje
+            </button>
+          </div>
         </header>
 
-        {/* ---------- Resumen que también filtra ---------- */}
-        <div className="cb-kpis" role="group" aria-label="Filtrar registros">
-          {KPIS.map((k) => (
+        {/* ---------- Pestañas ---------- */}
+        <div className="cb-tabs" role="tablist" aria-label="Sección">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "viaje"}
+            className={`cb-tab ${tab === "viaje" ? "is-active" : ""}`}
+            onClick={() => cambiarTab("viaje")}
+          >
+            <span className="cb-tab-long">Registros de viaje</span>
+            <span className="cb-tab-short">Viajes</span>
+            <em>{viajes.length}</em>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "consumo"}
+            className={`cb-tab cb-tab-consumo ${tab === "consumo" ? "is-active" : ""}`}
+            onClick={() => cambiarTab("consumo")}
+          >
+            <span className="cb-tab-long">Consumos de combustible</span>
+            <span className="cb-tab-short">Consumos</span>
+            <em>{consumos.length}</em>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "graficos"}
+            className={`cb-tab cb-tab-graficos ${tab === "graficos" ? "is-active" : ""}`}
+            onClick={() => cambiarTab("graficos")}
+          >
+            Gráficos
+          </button>
+        </div>
+
+        {/* ---------- Resumen ---------- */}
+        {cargando ? (
+          <SkeletonKpis n={tab === "viaje" ? 5 : 4} />
+        ) : tab === "viaje" ? (
+          <div className="cb-kpis" role="group" aria-label="Filtrar registros de viaje">
+            {KPIS_VIAJE.map((k) => (
+              <button
+                key={k.id}
+                type="button"
+                aria-pressed={filtro === k.id}
+                className={`cb-kpi cb-kpi-${k.id} ${filtro === k.id ? "is-active" : ""}`}
+                onClick={() => setFiltro(k.id)}
+              >
+                <span className="cb-kpi-label">
+                  <i />
+                  {k.label}
+                </span>
+                <strong>{conteo[k.id]}</strong>
+              </button>
+            ))}
+          </div>
+        ) : tab === "consumo" ? (
+          <div className="cb-kpis cb-kpis-4" role="group" aria-label="Resumen de consumos">
             <button
-              key={k.id}
               type="button"
-              aria-pressed={filtro === k.id}
-              className={`cb-kpi cb-kpi-${k.id} ${filtro === k.id ? "is-active" : ""}`}
-              onClick={() => setFiltro(k.id)}
+              aria-pressed={filtro === "todos"}
+              className={`cb-kpi cb-kpi-todos ${filtro === "todos" ? "is-active" : ""}`}
+              onClick={() => setFiltro("todos")}
             >
               <span className="cb-kpi-label">
                 <i />
-                {k.label}
+                Total
               </span>
-              <strong>{conteo[k.id]}</strong>
+              <strong>{conteoC.todos}</strong>
             </button>
-          ))}
-        </div>
-
-        {/* ---------- Búsqueda y rango ---------- */}
-        <div className="cb-toolbar">
-          <label className="cb-search">
-            <IconBuscar size={18} />
-            <input
-              type="text"
-              placeholder="Buscar por placa, chofer, guía o campo"
-              value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
-            />
-          </label>
-
-          <div className="cb-window">
-            <span>Últimos</span>
-            <div className="cb-seg" role="group" aria-label="Rango de fechas">
-              {VENTANAS.map((w) => (
-                <button
-                  key={w.id}
-                  type="button"
-                  aria-pressed={ventanaId === w.id}
-                  className={ventanaId === w.id ? "is-active" : ""}
-                  onClick={() => setVentanaId(w.id)}
-                >
-                  {w.label}
-                </button>
-              ))}
+            <button
+              type="button"
+              aria-pressed={filtro === "hoy"}
+              className={`cb-kpi cb-kpi-hoy ${filtro === "hoy" ? "is-active" : ""}`}
+              onClick={() => setFiltro("hoy")}
+            >
+              <span className="cb-kpi-label">
+                <i />
+                Hoy
+              </span>
+              <strong>{conteoC.hoy}</strong>
+            </button>
+            <div className="cb-kpi cb-kpi-stat cb-kpi-galones">
+              <span className="cb-kpi-label">
+                <i />
+                Galones
+              </span>
+              <strong>{fmt(sumas.galones)}</strong>
             </div>
+            <div className="cb-kpi cb-kpi-stat cb-kpi-pagado">
+              <span className="cb-kpi-label">
+                <i />
+                Total pagado
+              </span>
+              <strong>{fmtSoles(sumas.pagado)}</strong>
+            </div>
+          </div>
+        ) : (
+          <div className="cb-kpis cb-kpis-4" aria-label="Resumen del periodo">
+            <div className="cb-kpi cb-kpi-stat cb-kpi-galones">
+              <span className="cb-kpi-label">
+                <i />
+                Galones
+              </span>
+              <strong>{fmt(resumenG.galones)}</strong>
+            </div>
+            <div className="cb-kpi cb-kpi-stat cb-kpi-pagado">
+              <span className="cb-kpi-label">
+                <i />
+                Total pagado
+              </span>
+              <strong>{fmtSoles(resumenG.gasto)}</strong>
+            </div>
+            <div className="cb-kpi cb-kpi-stat cb-kpi-hoy">
+              <span className="cb-kpi-label">
+                <i />
+                Precio prom. galón
+              </span>
+              <strong>{fmtSoles(resumenG.precio)}</strong>
+            </div>
+            <div className="cb-kpi cb-kpi-stat cb-kpi-todos">
+              <span className="cb-kpi-label">
+                <i />
+                Peso transportado
+              </span>
+              <strong>{fmt(resumenG.peso)} tn</strong>
+            </div>
+          </div>
+        )}
+
+        {/* ---------- Búsqueda y fechas ---------- */}
+        <div className="cb-toolbar">
+          {tab !== "graficos" && (
+            <label className="cb-search">
+              <IconBuscar size={18} />
+              <input
+                type="text"
+                placeholder={
+                  tab === "viaje"
+                    ? "Buscar por placa, chofer, guía o campo"
+                    : "Buscar por placa o chofer"
+                }
+                value={busqueda}
+                onChange={(e) => setBusqueda(e.target.value)}
+              />
+            </label>
+          )}
+
+          <div className="cb-dates">
+            <label className="cb-datefield">
+              <span>Desde</span>
+              <input
+                type="date"
+                value={desde}
+                max={hasta || undefined}
+                onChange={(e) => cambiarDesde(e.target.value)}
+              />
+            </label>
+            <label className="cb-datefield">
+              <span>Hasta</span>
+              <input
+                type="date"
+                value={hasta}
+                min={desde || undefined}
+                onChange={(e) => cambiarHasta(e.target.value)}
+              />
+            </label>
+            {rangoActivo && (
+              <button
+                type="button"
+                className="cb-link"
+                onClick={() => {
+                  setDesde("");
+                  setHasta("");
+                }}
+              >
+                Quitar fechas
+              </button>
+            )}
           </div>
         </div>
 
-        {/* ---------- Lista ---------- */}
+        {/* ---------- Placas como botones ---------- */}
+        {placasLista.length > 0 && (
+          <section className="cb-plates" aria-label="Filtrar por placa">
+            <div className="cb-plates-head">
+              <span>Placas</span>
+              {placasSel.length > 0 && (
+                <button type="button" className="cb-link" onClick={() => setPlacasSel([])}>
+                  Quitar ({placasSel.length})
+                </button>
+              )}
+            </div>
+
+            <div className="cb-plates-row">
+              {placasLista.map((p) => (
+                <button
+                  key={p.placa}
+                  type="button"
+                  aria-pressed={placasSel.includes(p.placa)}
+                  className={`cb-chip-plate ${placasSel.includes(p.placa) ? "is-active" : ""}`}
+                  onClick={() => alternarPlaca(p.placa)}
+                >
+                  {p.placa}
+                  <em>{p.total}</em>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* ---------- Contenido ---------- */}
         {errorCarga ? (
           <p className="cb-empty cb-empty-error">{errorCarga}</p>
         ) : cargando ? (
-          <p className="cb-empty">Cargando registros…</p>
+          tab === "graficos" ? (
+            <div className="cb-chart-stack">
+              <section className="cb-chart-card cb-wide">
+                <SkeletonGrafico alto={250} />
+              </section>
+              <div className="cb-chart-grid">
+                <section className="cb-chart-card">
+                  <SkeletonGrafico alto={180} />
+                </section>
+                <section className="cb-chart-card">
+                  <SkeletonGrafico alto={180} />
+                </section>
+              </div>
+            </div>
+          ) : (
+            <SkeletonTarjetas />
+          )
+        ) : tab === "graficos" ? (
+          !hayDatosG ? (
+            <div className="cb-empty">
+              {viajes.length + consumos.length === 0 ? (
+                <p>Aún no hay datos para graficar.</p>
+              ) : (
+                <>
+                  <p>Ningún dato coincide con estos filtros.</p>
+                  {hayFiltros && (
+                    <button type="button" className="cb-btn cb-btn-ghost" onClick={limpiarFiltros}>
+                      Quitar filtros
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          ) : (
+            <div className="cb-chart-stack">
+              {/* Estado de Python */}
+              <div className="cb-pybar">
+                <span
+                  className={`cb-status ${
+                    estadoAn === "ok" ? "is-ok" : estadoAn === "error" ? "is-err" : "is-load"
+                  }`}
+                >
+                  <i />
+                  {estadoAn === "ok"
+                    ? "Python conectado"
+                    : estadoAn === "error"
+                    ? "Python sin conexión"
+                    : "Conectando con Python…"}
+                </span>
+                {analisis?.generado && (
+                  <small>
+                    Actualizado{" "}
+                    {new Date(analisis.generado).toLocaleTimeString("es-PE", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </small>
+                )}
+                <button
+                  type="button"
+                  className="cb-link cb-link-icon"
+                  onClick={() => setRefrescar((n) => n + 1)}
+                  disabled={cargandoAn}
+                >
+                  <IconRefrescar size={14} />
+                  Actualizar
+                </button>
+              </div>
+
+              {/* Consumo en el tiempo */}
+              <section className="cb-chart-card cb-wide">
+                <header className="cb-chart-head">
+                  <div>
+                    <h3>Consumo en el tiempo</h3>
+                    <p>
+                      {serieTiempo.modo === "dia"
+                        ? "Por día"
+                        : serieTiempo.modo === "semana"
+                        ? "Por semana"
+                        : "Por mes"}
+                    </p>
+                  </div>
+                  <Alternar
+                    label="Métrica del gráfico"
+                    valor={metricaTiempo}
+                    onChange={setMetricaTiempo}
+                    opciones={[
+                      { id: "gasto", label: "Gasto" },
+                      { id: "galones", label: "Galones" },
+                    ]}
+                  />
+                </header>
+
+                {serieTiempo.puntos.length === 0 ? (
+                  <p className="cb-chart-empty">Aún no hay consumos en este periodo.</p>
+                ) : (
+                  <GraficoLinea
+                    puntos={serieTiempo.puntos}
+                    formato={formatoTiempo}
+                    base={{
+                      texto: "Total del periodo",
+                      valor: metricaTiempo === "gasto" ? resumenG.gasto : resumenG.galones,
+                    }}
+                  />
+                )}
+              </section>
+
+              {/* Peso por flete + comparación por vehículo */}
+              <div className="cb-chart-grid">
+                <section className="cb-chart-card">
+                  <header className="cb-chart-head">
+                    <div>
+                      <h3>Peso por tipo de flete</h3>
+                      <p>Toneladas transportadas</p>
+                    </div>
+                  </header>
+                  {porFlete.length === 0 ? (
+                    <p className="cb-chart-empty">Aún no hay registros de viaje con peso.</p>
+                  ) : (
+                    <Dona items={porFlete} formato={(n) => `${fmt(n)} tn`} />
+                  )}
+                </section>
+
+                <section className={`cb-chart-card ${cargandoAn && analisis ? "is-stale" : ""}`}>
+                  <header className="cb-chart-head">
+                    <div>
+                      <h3>Comparación por vehículo</h3>
+                      <p>
+                        {metrica.menor
+                          ? "Menor es mejor"
+                          : analisis
+                          ? "Calculado con Python"
+                          : "Modo básico"}
+                      </p>
+                    </div>
+                  </header>
+
+                  <div className="cb-seg-scroll">
+                    <Alternar
+                      label="Métrica por vehículo"
+                      valor={metrica.id}
+                      onChange={setMetricaVeh}
+                      opciones={METRICAS_VEH.map((m) => ({
+                        id: m.id,
+                        label: m.label,
+                        off: m.py && !analisis,
+                      }))}
+                    />
+                  </div>
+
+                  {itemsVeh.length === 0 ? (
+                    <p className="cb-chart-empty">Sin datos suficientes para esta métrica.</p>
+                  ) : (
+                    <Barras items={itemsVeh} formato={metrica.fmt} />
+                  )}
+                </section>
+              </div>
+
+              {/* Tabla comparativa */}
+              <section className={`cb-chart-card cb-wide ${cargandoAn && analisis ? "is-stale" : ""}`}>
+                <header className="cb-chart-head">
+                  <div>
+                    <h3>Vehículos frente a frente</h3>
+                    <p>
+                      {analisis
+                        ? "Eficiencia y comparación con el promedio de la flota"
+                        : "Conecta el análisis de Python para ver eficiencia y comparación con la flota"}
+                    </p>
+                  </div>
+                </header>
+
+                {vehiculosGraf.length === 0 ? (
+                  <p className="cb-chart-empty">Sin vehículos con datos en este periodo.</p>
+                ) : (
+                  <div className="cb-tablewrap">
+                    <table className="cb-table">
+                      <thead>
+                        <tr>
+                          <th>Placa</th>
+                          <th>Viajes</th>
+                          <th>Peso (tn)</th>
+                          <th>Galones</th>
+                          <th>Gasto</th>
+                          {analisis && (
+                            <>
+                              <th>Gal / tn</th>
+                              <th>S/ / tn</th>
+                              <th>vs flota</th>
+                            </>
+                          )}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {vehiculosGraf.map((v) => (
+                          <tr key={v.placa}>
+                            <td>
+                              <span className="cb-plate cb-plate-mini">{v.placa}</span>
+                            </td>
+                            <td>{fmt(v.viajes)}</td>
+                            <td>{fmt(v.peso)}</td>
+                            <td>{fmt(v.galones)}</td>
+                            <td>{fmtSoles(v.gasto)}</td>
+                            {analisis && (
+                              <>
+                                <td>{v.gal_tn != null ? fmt(v.gal_tn) : "—"}</td>
+                                <td>{v.sol_tn != null ? fmtSoles(v.sol_tn) : "—"}</td>
+                                <td
+                                  className={
+                                    v.dif_flota_pct == null
+                                      ? ""
+                                      : v.dif_flota_pct > 0
+                                      ? "is-bad"
+                                      : "is-good"
+                                  }
+                                >
+                                  {v.dif_flota_pct != null ? fmtPct(v.dif_flota_pct) : "—"}
+                                </td>
+                              </>
+                            )}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </section>
+
+              {/* Predicción */}
+              <section className={`cb-chart-card cb-wide ${cargandoAn && analisis ? "is-stale" : ""}`}>
+                <header className="cb-chart-head">
+                  <div>
+                    <h3>Predicción de consumo</h3>
+                    <p>Próximas 4 semanas, calculado con Python</p>
+                  </div>
+                  {pred?.suficiente && (
+                    <Alternar
+                      label="Métrica de la predicción"
+                      valor={metricaPred}
+                      onChange={setMetricaPred}
+                      opciones={[
+                        { id: "gasto", label: "Gasto" },
+                        { id: "galones", label: "Galones" },
+                      ]}
+                    />
+                  )}
+                </header>
+
+                {cargandoAn && !analisis ? (
+                  <SkeletonGrafico alto={230} />
+                ) : estadoAn === "error" ? (
+                  <SinServidor onReintentar={() => setRefrescar((n) => n + 1)} />
+                ) : pred && !pred.suficiente ? (
+                  <p className="cb-chart-empty">{pred.motivo}</p>
+                ) : pred ? (
+                  <>
+                    <div className="cb-mini-stats">
+                      <div>
+                        <small>Galones estimados</small>
+                        <strong>{fmtGal(pred.total_galones)}</strong>
+                      </div>
+                      <div>
+                        <small>Gasto estimado</small>
+                        <strong>{fmtSoles(pred.total_gasto)}</strong>
+                      </div>
+                      <div>
+                        <small>Tendencia</small>
+                        <strong
+                          className={
+                            pred.tendencia === "sube"
+                              ? "is-bad"
+                              : pred.tendencia === "baja"
+                              ? "is-good"
+                              : ""
+                          }
+                        >
+                          {pred.tendencia === "sube"
+                            ? `↑ Sube ${fmt(Math.abs(pred.pendiente_pct))}% por semana`
+                            : pred.tendencia === "baja"
+                            ? `↓ Baja ${fmt(Math.abs(pred.pendiente_pct))}% por semana`
+                            : pred.tendencia === "estable"
+                            ? "→ Estable"
+                            : "Pocos datos"}
+                        </strong>
+                      </div>
+                    </div>
+
+                    <GraficoLinea
+                      puntos={puntosPred}
+                      formato={metricaPred === "gasto" ? fmtSoles : fmtGal}
+                      base={{
+                        texto: "Estimado 4 semanas",
+                        valor: metricaPred === "gasto" ? pred.total_gasto : pred.total_galones,
+                      }}
+                    />
+                    <p className="cb-note">
+                      Línea punteada = estimado. Método: {pred.metodo}.
+                    </p>
+
+                    {pred.vehiculos.length > 0 && (
+                      <div className="cb-tablewrap">
+                        <table className="cb-table">
+                          <thead>
+                            <tr>
+                              <th>Placa</th>
+                              <th>Gal / día</th>
+                              <th>Galones (4 sem)</th>
+                              <th>Gasto (4 sem)</th>
+                              <th>Próxima carga</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {pred.vehiculos.map((v) => (
+                              <tr key={v.placa}>
+                                <td>
+                                  <span className="cb-plate cb-plate-mini">{v.placa}</span>
+                                </td>
+                                <td>{fmt(v.galones_dia)}</td>
+                                <td>{fmt(v.galones_28)}</td>
+                                <td>{fmtSoles(v.gasto_28)}</td>
+                                <td>
+                                  {v.proxima_carga ? (
+                                    v.atrasada ? (
+                                      <span className="cb-pill is-bad">Ya toca cargar</span>
+                                    ) : (
+                                      fechaCorta(deInput(v.proxima_carga))
+                                    )
+                                  ) : (
+                                    "—"
+                                  )}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </>
+                ) : null}
+              </section>
+            </div>
+          )
         ) : filtrados.length === 0 ? (
           <div className="cb-empty">
-            {conteo.todos === 0 ? (
+            {totalTab === 0 ? (
               <>
-                <p>Aún no hay registros de combustible.</p>
-                <button type="button" className="cb-btn cb-btn-primary" onClick={abrirNuevo}>
-                  <IconMas size={18} />
-                  Agregar el primero
-                </button>
+                <p>
+                  {tab === "viaje"
+                    ? "Aún no hay registros de viaje."
+                    : "Aún no hay consumos de combustible."}
+                </p>
+                {tab === "viaje" ? (
+                  <button type="button" className="cb-btn cb-btn-primary" onClick={abrirNuevoViaje}>
+                    <IconMas size={18} />
+                    Agregar el primero
+                  </button>
+                ) : (
+                  <button type="button" className="cb-btn cb-btn-soft" onClick={abrirNuevoConsumo}>
+                    <IconGota size={18} />
+                    Agregar el primero
+                  </button>
+                )}
               </>
             ) : (
               <>
@@ -625,14 +1934,15 @@ function ControlCombustible() {
               </>
             )}
           </div>
-        ) : (
+        ) : tab === "viaje" ? (
           <ul className="cb-list">
             {filtrados.map((r) => {
-              const tiene = !!r.combustible;
+              const tipo = tipoFlete(r.flete);
+              const dos = tieneDosPesos(r);
               return (
                 <li
                   key={r.id}
-                  className={`cb-card ${tiene ? "is-con" : "is-sin"} ${
+                  className={`cb-card is-${tipo ? tipo.id : "none"} ${
                     r.pendiente ? "is-pending" : ""
                   }`}
                 >
@@ -649,8 +1959,8 @@ function ControlCombustible() {
                       {r.n_carro}
                       <i />
                     </span>
-                    <span className={`cb-estado ${tiene ? "is-con" : "is-sin"}`}>
-                      {tiene ? "Con combustible" : "Sin combustible"}
+                    <span className={`cb-estado is-${tipo ? tipo.id : "none"}`}>
+                      {tipo ? tipo.label : "Sin tipo de flete"}
                     </span>
                   </div>
 
@@ -678,36 +1988,33 @@ function ControlCombustible() {
                       {r.campo?.lugar && <span className="cb-box-note">{r.campo.lugar}</span>}
                     </div>
 
-                    <div className="cb-peso">
-                      <div>
-                        <small>Peso 1</small>
-                        <strong>{fmt(r.peso?.peso1)}</strong>
+                    {dos ? (
+                      <div className="cb-peso cb-peso-3">
+                        <div>
+                          <small>Camión</small>
+                          <strong>{fmt(r.peso?.peso1)}</strong>
+                        </div>
+                        <div>
+                          <small>Carreta</small>
+                          <strong>{fmt(r.peso?.peso2)}</strong>
+                        </div>
+                        <div className="is-total">
+                          <small>Total</small>
+                          <strong>{fmt(r.peso?.total)}</strong>
+                        </div>
                       </div>
-                      <div>
-                        <small>Peso 2</small>
-                        <strong>{fmt(r.peso?.peso2)}</strong>
+                    ) : (
+                      <div className="cb-peso cb-peso-2">
+                        <div>
+                          <small>Peso</small>
+                          <strong>{fmt(r.peso?.peso1)}</strong>
+                        </div>
+                        <div className="is-total">
+                          <small>Total</small>
+                          <strong>{fmt(r.peso?.total)}</strong>
+                        </div>
                       </div>
-                      <div className="is-total">
-                        <small>Total</small>
-                        <strong>{fmt(r.peso?.total)}</strong>
-                      </div>
-                    </div>
-
-                    <div className="cb-lines">
-                      <p>
-                        <span>Flete</span>
-                        <strong>{fmt(r.flete)}</strong>
-                      </p>
-                      <p className={tiene ? "is-on" : ""}>
-                        <span>
-                          <IconGota size={15} />
-                          Combustible
-                        </span>
-                        <strong>
-                          {tiene ? `${r.combustible.fecha} · ${r.combustible.hora}` : "No se cargó"}
-                        </strong>
-                      </p>
-                    </div>
+                    )}
                   </div>
 
                   <div className="cb-card-foot">
@@ -715,7 +2022,7 @@ function ControlCombustible() {
                     <div className="cb-icons">
                       <button
                         type="button"
-                        onClick={() => iniciarEdicion(r)}
+                        onClick={() => iniciarEdicionViaje(r)}
                         disabled={r.pendiente}
                         aria-label={`Editar guía ${r.nguia}`}
                         title="Editar"
@@ -725,7 +2032,7 @@ function ControlCombustible() {
                       <button
                         type="button"
                         className="is-danger"
-                        onClick={() => eliminar(r)}
+                        onClick={() => eliminarViaje(r)}
                         disabled={r.pendiente}
                         aria-label={`Eliminar guía ${r.nguia}`}
                         title="Eliminar"
@@ -738,19 +2045,97 @@ function ControlCombustible() {
               );
             })}
           </ul>
+        ) : (
+          <ul className="cb-list">
+            {filtrados.map((r) => (
+              <li key={r.id} className={`cb-card is-consumo ${r.pendiente ? "is-pending" : ""}`}>
+                {r.pendiente && (
+                  <div className="cb-saving">
+                    <span className="cb-spinner" />
+                    Guardando…
+                  </div>
+                )}
+
+                <div className="cb-card-head">
+                  <span className="cb-plate">
+                    <i />
+                    {r.n_carro}
+                    <i />
+                  </span>
+                  <span className="cb-estado is-consumo">
+                    <IconGota size={14} />
+                    Consumo
+                  </span>
+                </div>
+
+                <div className="cb-card-body">
+                  <div className="cb-chofer">
+                    <span className="cb-avatar">{iniciales(r.chofer)}</span>
+                    <div>
+                      <strong>{r.chofer || "Sin chofer"}</strong>
+                      <small>
+                        {r.fecha} · {r.hora}
+                      </small>
+                    </div>
+                  </div>
+
+                  <div className="cb-peso cb-peso-2">
+                    <div>
+                      <small>Precio del galón</small>
+                      <strong>{fmtSoles(r.precio_galon)}</strong>
+                    </div>
+                    <div>
+                      <small>Galones</small>
+                      <strong>{fmt(r.galones)}</strong>
+                    </div>
+                  </div>
+
+                  <div className="cb-total cb-total-card">
+                    <span>Total pagado</span>
+                    <strong>{fmtSoles(r.total)}</strong>
+                  </div>
+                </div>
+
+                <div className="cb-card-foot">
+                  <small>Consumo de combustible</small>
+                  <div className="cb-icons">
+                    <button
+                      type="button"
+                      onClick={() => iniciarEdicionConsumo(r)}
+                      disabled={r.pendiente}
+                      aria-label={`Editar consumo de ${r.n_carro}`}
+                      title="Editar"
+                    >
+                      <IconEditar />
+                    </button>
+                    <button
+                      type="button"
+                      className="is-danger"
+                      onClick={() => eliminarConsumo(r)}
+                      disabled={r.pendiente}
+                      aria-label={`Eliminar consumo de ${r.n_carro}`}
+                      title="Eliminar"
+                    >
+                      <IconBasura />
+                    </button>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
 
-      {/* ---------- Panel del formulario ---------- */}
+      {/* ---------- Panel: registro de viaje ---------- */}
       <Panel
-        abierto={panel}
-        onCerrar={cerrarPanel}
-        titulo={editando ? "Editar registro" : "Nuevo registro"}
+        abierto={panelViaje}
+        onCerrar={cerrarPanelViaje}
+        titulo={editando ? "Editar registro de viaje" : "Registro de viaje"}
       >
-        <form className="cb-form" onSubmit={guardar} noValidate>
+        <form className="cb-form" onSubmit={guardarViaje} noValidate>
           <header className="cb-panel-head">
-            <h2>{editando ? "Editar registro" : "Nuevo registro"}</h2>
-            <button type="button" className="cb-x" onClick={cerrarPanel} aria-label="Cerrar">
+            <h2>{editando ? "Editar registro de viaje" : "Registro de viaje"}</h2>
+            <button type="button" className="cb-x" onClick={cerrarPanelViaje} aria-label="Cerrar">
               <IconCerrar size={20} />
             </button>
           </header>
@@ -778,6 +2163,26 @@ function ControlCombustible() {
               {errores.nguia && <span className="cb-error">{errores.nguia}</span>}
             </div>
 
+            <div className={`cb-field ${errores.flete ? "has-error" : ""}`}>
+              <label htmlFor="flete">Flete</label>
+              <div className="cb-nativeselect">
+                <select
+                  id="flete"
+                  value={form.flete}
+                  onChange={(e) => cambiar("flete", e.target.value)}
+                >
+                  <option value="">Elige el tipo de flete</option>
+                  {FLETES.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.label}
+                    </option>
+                  ))}
+                </select>
+                <IconFlecha className="cb-chevron" size={16} />
+              </div>
+              {errores.flete && <span className="cb-error">{errores.flete}</span>}
+            </div>
+
             <div className="cb-row2">
               <div className={`cb-field ${errores.fecha ? "has-error" : ""}`}>
                 <label htmlFor="fecha">Fecha</label>
@@ -799,19 +2204,6 @@ function ControlCombustible() {
                 />
                 {errores.hora && <span className="cb-error">{errores.hora}</span>}
               </div>
-            </div>
-
-            <div className="cb-field">
-              <label htmlFor="flete">Flete</label>
-              <input
-                id="flete"
-                type="number"
-                inputMode="decimal"
-                min="0"
-                step="any"
-                value={form.flete}
-                onChange={(e) => cambiar("flete", e.target.value)}
-              />
             </div>
 
             {/* Campo */}
@@ -874,12 +2266,40 @@ function ControlCombustible() {
               </div>
             </div>
 
-            {/* Peso */}
+            {/* Peso: uno si va solo el camión, dos si lleva carreta */}
             <div className="cb-group">
-              <h3>Peso</h3>
-              <div className="cb-row2">
+              <h3>{lleva ? "Peso (camión + carreta)" : "Peso"}</h3>
+
+              {lleva ? (
+                <div className="cb-row2">
+                  <div className="cb-field">
+                    <label htmlFor="peso1">Peso camión</label>
+                    <input
+                      id="peso1"
+                      type="number"
+                      inputMode="decimal"
+                      min="0"
+                      step="any"
+                      value={form.peso1}
+                      onChange={(e) => cambiar("peso1", e.target.value)}
+                    />
+                  </div>
+                  <div className="cb-field">
+                    <label htmlFor="peso2">Peso carreta</label>
+                    <input
+                      id="peso2"
+                      type="number"
+                      inputMode="decimal"
+                      min="0"
+                      step="any"
+                      value={form.peso2}
+                      onChange={(e) => cambiar("peso2", e.target.value)}
+                    />
+                  </div>
+                </div>
+              ) : (
                 <div className="cb-field">
-                  <label htmlFor="peso1">Peso 1</label>
+                  <label htmlFor="peso1">Peso</label>
                   <input
                     id="peso1"
                     type="number"
@@ -890,76 +2310,116 @@ function ControlCombustible() {
                     onChange={(e) => cambiar("peso1", e.target.value)}
                   />
                 </div>
-                <div className="cb-field">
-                  <label htmlFor="peso2">Peso 2</label>
-                  <input
-                    id="peso2"
-                    type="number"
-                    inputMode="decimal"
-                    min="0"
-                    step="any"
-                    value={form.peso2}
-                    onChange={(e) => cambiar("peso2", e.target.value)}
-                  />
-                </div>
-              </div>
+              )}
+
               <div className="cb-total">
                 <span>Total</span>
                 <strong>{fmt(total)}</strong>
               </div>
             </div>
-
-            {/* Combustible */}
-            <div className="cb-switch-row">
-              <div>
-                <strong>Se cargó combustible</strong>
-                <small>Registra la fecha y la hora de la carga</small>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={form.usaComb}
-                aria-label="Se cargó combustible"
-                className={`cb-switch ${form.usaComb ? "is-on" : ""}`}
-                onClick={() => cambiar("usaComb", !form.usaComb)}
-              >
-                <span />
-              </button>
-            </div>
-
-            {form.usaComb && (
-              <div className={`cb-comb-box ${errores.comb ? "has-error" : ""}`}>
-                <div className="cb-row2">
-                  <div className="cb-field">
-                    <label htmlFor="combFecha">Fecha de carga</label>
-                    <input
-                      id="combFecha"
-                      type="date"
-                      value={form.combFecha}
-                      onChange={(e) => cambiar("combFecha", e.target.value)}
-                    />
-                  </div>
-                  <div className="cb-field">
-                    <label htmlFor="combHora">Hora de carga</label>
-                    <input
-                      id="combHora"
-                      type="time"
-                      value={form.combHora}
-                      onChange={(e) => cambiar("combHora", e.target.value)}
-                    />
-                  </div>
-                </div>
-                {errores.comb && <span className="cb-error">{errores.comb}</span>}
-              </div>
-            )}
           </div>
 
           <footer className="cb-panel-foot">
-            <button type="button" className="cb-btn cb-btn-ghost" onClick={cerrarPanel}>
+            <button type="button" className="cb-btn cb-btn-ghost" onClick={cerrarPanelViaje}>
               Cancelar
             </button>
             <button type="submit" className="cb-btn cb-btn-primary">
               {editando ? "Guardar cambios" : "Guardar registro"}
+            </button>
+          </footer>
+        </form>
+      </Panel>
+
+      {/* ---------- Panel: agregar consumo ---------- */}
+      <Panel
+        abierto={panelConsumo}
+        onCerrar={cerrarPanelConsumo}
+        titulo={editandoC ? "Editar consumo" : "Agregar consumo"}
+      >
+        <form className="cb-form" onSubmit={guardarConsumo} noValidate>
+          <header className="cb-panel-head">
+            <h2>{editandoC ? "Editar consumo" : "Agregar consumo"}</h2>
+            <button type="button" className="cb-x" onClick={cerrarPanelConsumo} aria-label="Cerrar">
+              <IconCerrar size={20} />
+            </button>
+          </header>
+
+          <div className="cb-panel-body">
+            <div className={`cb-field ${erroresC.vehiculoId ? "has-error" : ""}`}>
+              <label>Placa del vehículo</label>
+              <SelectorVehiculo
+                value={formC.vehiculoId}
+                opciones={vehiculos}
+                onChange={(v) => cambiarC("vehiculoId", v)}
+              />
+              {erroresC.vehiculoId && <span className="cb-error">{erroresC.vehiculoId}</span>}
+            </div>
+
+            <div className="cb-row2">
+              <div className={`cb-field ${erroresC.fecha ? "has-error" : ""}`}>
+                <label htmlFor="c-fecha">Fecha</label>
+                <input
+                  id="c-fecha"
+                  type="date"
+                  value={formC.fecha}
+                  onChange={(e) => cambiarC("fecha", e.target.value)}
+                />
+                {erroresC.fecha && <span className="cb-error">{erroresC.fecha}</span>}
+              </div>
+              <div className={`cb-field ${erroresC.hora ? "has-error" : ""}`}>
+                <label htmlFor="c-hora">Hora</label>
+                <input
+                  id="c-hora"
+                  type="time"
+                  value={formC.hora}
+                  onChange={(e) => cambiarC("hora", e.target.value)}
+                />
+                {erroresC.hora && <span className="cb-error">{erroresC.hora}</span>}
+              </div>
+            </div>
+
+            <div className="cb-row2">
+              <div className={`cb-field ${erroresC.precio ? "has-error" : ""}`}>
+                <label htmlFor="c-precio">Precio del galón (S/)</label>
+                <input
+                  id="c-precio"
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="any"
+                  value={formC.precio}
+                  onChange={(e) => cambiarC("precio", e.target.value)}
+                />
+                {erroresC.precio && <span className="cb-error">{erroresC.precio}</span>}
+              </div>
+              <div className={`cb-field ${erroresC.galones ? "has-error" : ""}`}>
+                <label htmlFor="c-galones">Galones echados</label>
+                <input
+                  id="c-galones"
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="any"
+                  value={formC.galones}
+                  onChange={(e) => cambiarC("galones", e.target.value)}
+                />
+                {erroresC.galones && <span className="cb-error">{erroresC.galones}</span>}
+              </div>
+            </div>
+
+            <div className="cb-total">
+              <span>Total pagado</span>
+              <strong>{fmtSoles(totalPagado)}</strong>
+            </div>
+            <p className="cb-help">Se calcula solo: precio del galón × galones echados.</p>
+          </div>
+
+          <footer className="cb-panel-foot">
+            <button type="button" className="cb-btn cb-btn-ghost" onClick={cerrarPanelConsumo}>
+              Cancelar
+            </button>
+            <button type="submit" className="cb-btn cb-btn-primary">
+              {editandoC ? "Guardar cambios" : "Guardar consumo"}
             </button>
           </footer>
         </form>

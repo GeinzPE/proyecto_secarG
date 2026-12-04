@@ -81,8 +81,13 @@ const PESO = { vigente: 0, pronto: 1, vencido: 2 };
 
 const avisoDe = (v) => (Number.isFinite(v.avisar_dias) ? v.avisar_dias : AVISO_DEFECTO);
 
+// El chofer es opcional: un vehículo "sin chofer" tiene el campo vacío o ausente
+const tieneChofer = (v) => Boolean(v.chofer && String(v.chofer).trim());
+
 /* Estados del vehículo, siempre en este orden:
-   [0] SOAT  ·  [1] Circulación  ·  [2] Circulación de la carreta (solo si lleva) */
+   [0] SOAT  ·  [1] Revisión técnica  ·  [2] Revisión técnica de la carreta (solo si lleva)
+   Nota: en Firestore la revisión técnica del vehículo sigue guardándose en el campo
+   "circulacion_vencimiento" para no perder los datos que ya tienes registrados. */
 const estadosDe = (v) => {
   const aviso = avisoDe(v);
   const lista = [
@@ -107,10 +112,10 @@ const FORM_VACIO = {
   placa: "",
   chofer: "",
   soat: "",
-  circulacion: "",
+  revision: "",
   carreta: false,
   carretaPlaca: "",
-  carretaVence: "", // vencimiento de la circulación de la carreta
+  carretaVence: "", // vencimiento de la revisión técnica de la carreta
   avisar: String(AVISO_DEFECTO),
 };
 
@@ -118,6 +123,37 @@ const alertar = (error) => {
   console.log(error);
   alert(error.message);
 };
+
+// Atajos del diálogo de fechas
+const finDeMes = (f) => new Date(f.getFullYear(), f.getMonth() + 1, 0);
+
+const ATAJOS_FECHA = [
+  {
+    id: "mes",
+    label: "Este mes",
+    rango: () => {
+      const h = new Date();
+      return [aInput(new Date(h.getFullYear(), h.getMonth(), 1)), aInput(finDeMes(h))];
+    },
+  },
+  {
+    id: "siguiente",
+    label: "Mes siguiente",
+    rango: () => {
+      const h = new Date();
+      const s = new Date(h.getFullYear(), h.getMonth() + 1, 1);
+      return [aInput(s), aInput(finDeMes(s))];
+    },
+  },
+  {
+    id: "anio",
+    label: "Este año",
+    rango: () => {
+      const y = new Date().getFullYear();
+      return [`${y}-01-01`, `${y}-12-31`];
+    },
+  },
+];
 
 /* ---------- Iconos ---------- */
 
@@ -179,6 +215,18 @@ const IconFlecha = (p) => (
     <path d="M5 8l5 5 5-5" />
   </Icono>
 );
+const IconCalendario = (p) => (
+  <Icono {...p}>
+    <rect x="3.5" y="4.5" width="13" height="12" rx="2.5" />
+    <path d="M3.5 8.5h13M7 3v3M13 3v3" />
+  </Icono>
+);
+const IconUsuario = (p) => (
+  <Icono {...p}>
+    <circle cx="10" cy="7" r="3" />
+    <path d="M4 16.5c.8-3 3-4.5 6-4.5s5.2 1.5 6 4.5" />
+  </Icono>
+);
 
 /* ---------- Panel lateral (se oculta; en celular sube desde abajo) ---------- */
 
@@ -209,7 +257,119 @@ function Panel({ abierto, onCerrar, titulo, children }) {
   );
 }
 
-/* ---------- Selector de chofer ---------- */
+/* ---------- Diálogo para filtrar por rango de fechas ---------- */
+
+function DialogoFechas({ desde, hasta, onAplicar, onCerrar }) {
+  const [d, setD] = useState(desde);
+  const [h, setH] = useState(hasta);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const tecla = (e) => e.key === "Escape" && onCerrar();
+    document.addEventListener("keydown", tecla);
+    const previo = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", tecla);
+      document.body.style.overflow = previo;
+    };
+  }, [onCerrar]);
+
+  const usarAtajo = (a) => {
+    const [ini, fin] = a.rango();
+    setD(ini);
+    setH(fin);
+    setError("");
+  };
+
+  const enviar = (e) => {
+    e.preventDefault();
+    if (d && h && d > h) return setError('"Desde" no puede ser después de "Hasta".');
+    onAplicar(d, h);
+    onCerrar();
+  };
+
+  const quitar = () => {
+    onAplicar("", "");
+    onCerrar();
+  };
+
+  return (
+    <div
+      className="vh-overlay vh-overlay-center"
+      onMouseDown={(e) => e.target === e.currentTarget && onCerrar()}
+    >
+      <form className="vh-dialog" onSubmit={enviar} noValidate role="dialog" aria-modal="true">
+        <header className="vh-dialog-head">
+          <div>
+            <h2>Filtrar por fecha</h2>
+            <p>Muestra los vehículos con SOAT o revisión técnica que vencen en este rango.</p>
+          </div>
+          <button type="button" className="vh-x" onClick={onCerrar} aria-label="Cerrar">
+            <IconCerrar size={20} />
+          </button>
+        </header>
+
+        <div className="vh-dialog-body">
+          <div className="vh-presets">
+            {ATAJOS_FECHA.map((a) => (
+              <button key={a.id} type="button" className="vh-preset" onClick={() => usarAtajo(a)}>
+                {a.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="vh-dates">
+            <div className="vh-field">
+              <label htmlFor="f-desde">Desde</label>
+              <input
+                id="f-desde"
+                type="date"
+                value={d}
+                onChange={(e) => {
+                  setD(e.target.value);
+                  setError("");
+                }}
+              />
+            </div>
+            <div className="vh-field">
+              <label htmlFor="f-hasta">Hasta</label>
+              <input
+                id="f-hasta"
+                type="date"
+                value={h}
+                onChange={(e) => {
+                  setH(e.target.value);
+                  setError("");
+                }}
+              />
+            </div>
+          </div>
+
+          {error ? (
+            <p className="vh-error">{error}</p>
+          ) : (
+            <p className="vh-help">
+              Puedes llenar solo una: con "Desde" ves todo lo que vence después de esa fecha, y con
+              "Hasta", todo lo que vence antes.
+            </p>
+          )}
+        </div>
+
+        <footer className="vh-dialog-foot">
+          <button type="button" className="vh-btn vh-btn-ghost" onClick={quitar}>
+            Quitar fechas
+          </button>
+          <button type="submit" className="vh-btn vh-btn-primary">
+            Aplicar
+          </button>
+        </footer>
+      </form>
+    </div>
+  );
+}
+
+/* ---------- Selector de chofer (opcional) ---------- */
 
 function SelectorChofer({ value, opciones, onChange }) {
   const [abierto, setAbierto] = useState(false);
@@ -247,13 +407,29 @@ function SelectorChofer({ value, opciones, onChange }) {
             <span className="vh-select-text">{value}</span>
           </>
         ) : (
-          <span className="vh-select-text vh-placeholder">Elige un chofer</span>
+          <span className="vh-select-text vh-placeholder">Sin chofer</span>
         )}
         <IconFlecha className="vh-chevron" size={16} />
       </button>
 
       {abierto && (
         <ul className="vh-select-list" role="listbox">
+          <li>
+            <button
+              type="button"
+              role="option"
+              aria-selected={!value}
+              className={`vh-select-none ${!value ? "is-selected" : ""}`}
+              onClick={() => {
+                onChange("");
+                setAbierto(false);
+              }}
+            >
+              <span className="vh-avatar vh-avatar-sm is-empty">?</span>
+              <span className="vh-select-text">Sin chofer</span>
+            </button>
+          </li>
+
           {opciones.length === 0 ? (
             <li className="vh-select-empty">
               No hay choferes registrados. Agrégalos en Trabajadores con el tipo "Chofer".
@@ -283,7 +459,7 @@ function SelectorChofer({ value, opciones, onChange }) {
   );
 }
 
-/* ---------- Documento (SOAT / circulación) con barra de tiempo restante ---------- */
+/* ---------- Documento (SOAT / revisión técnica) con barra de tiempo restante ---------- */
 
 function Documento({ nombre, placa, fecha, estado }) {
   return (
@@ -321,6 +497,11 @@ function Veiculos() {
   const [busqueda, setBusqueda] = useState("");
   const [filtro, setFiltro] = useState("todos");
   const [ventanaId, setVentanaId] = useState("todas");
+  const [desde, setDesde] = useState("");
+  const [hasta, setHasta] = useState("");
+  const [dialogoFecha, setDialogoFecha] = useState(false);
+  const [placasSel, setPlacasSel] = useState([]);
+  const [soloSinChofer, setSoloSinChofer] = useState(false);
 
   // Vehículos y choferes en tiempo real (espera a que Firebase restaure la sesión)
   useEffect(() => {
@@ -385,6 +566,14 @@ function Veiculos() {
     };
   }, []);
 
+  // Si se elimina un vehículo, su placa deja de estar seleccionada
+  useEffect(() => {
+    setPlacasSel((sel) => {
+      const validas = sel.filter((p) => vehiculos.some((v) => v.placa === p));
+      return validas.length === sel.length ? sel : validas;
+    });
+  }, [vehiculos]);
+
   const cambiar = (campo, valor) => {
     setForm((f) => ({ ...f, [campo]: valor }));
     setErrores((e) => ({ ...e, [campo]: "" }));
@@ -396,6 +585,8 @@ function Veiculos() {
     setErrores({});
     setEditando(null);
   }, []);
+
+  const cerrarDialogo = useCallback(() => setDialogoFecha(false), []);
 
   const abrirNuevo = () => {
     setForm(FORM_VACIO);
@@ -409,7 +600,7 @@ function Veiculos() {
       placa: v.placa || "",
       chofer: v.chofer || "",
       soat: aInput(aFecha(v.soat_vencimiento)),
-      circulacion: aInput(aFecha(v.circulacion_vencimiento)),
+      revision: aInput(aFecha(v.circulacion_vencimiento)),
       carreta: !!v.carreta?.activo,
       carretaPlaca: v.carreta?.placa || "",
       carretaVence: aInput(aFecha(v.carreta?.vencimiento)),
@@ -428,13 +619,13 @@ function Veiculos() {
     else if (vehiculos.some((v) => v.id !== editando && v.placa === placa))
       e.placa = "Esta placa ya está registrada";
 
-    if (!form.chofer) e.chofer = "Elige un chofer";
+    // El chofer es opcional: no se valida
     if (!form.soat) e.soat = "Elige el vencimiento del SOAT";
-    if (!form.circulacion) e.circulacion = "Elige el vencimiento de la circulación";
+    if (!form.revision) e.revision = "Elige el vencimiento de la revisión técnica";
 
     if (form.carreta) {
       if (form.carretaPlaca.trim().length < 6) e.carretaPlaca = "Escribe la placa de la carreta";
-      if (!form.carretaVence) e.carretaVence = "Elige el vencimiento de la circulación de la carreta";
+      if (!form.carretaVence) e.carretaVence = "Elige el vencimiento de la revisión técnica de la carreta";
     }
 
     const av = Number(form.avisar);
@@ -450,7 +641,7 @@ function Veiculos() {
 
     const aviso = Number(form.avisar);
 
-    // La carreta solo tiene circulación (guardada en carreta.vencimiento)
+    // La carreta solo tiene revisión técnica (guardada en carreta.vencimiento)
     const carreta = form.carreta
       ? {
           activo: true,
@@ -462,9 +653,10 @@ function Veiculos() {
 
     const datos = {
       placa: form.placa.trim(),
-      chofer: form.chofer,
+      chofer: form.chofer || "", // vacío = sin chofer
       soat_vencimiento: Timestamp.fromDate(deInput(form.soat)),
-      circulacion_vencimiento: Timestamp.fromDate(deInput(form.circulacion)),
+      // Se mantiene el nombre del campo en la base de datos para no perder los datos existentes
+      circulacion_vencimiento: Timestamp.fromDate(deInput(form.revision)),
       carreta,
       avisar_dias: aviso,
     };
@@ -491,10 +683,17 @@ function Veiculos() {
         const estados = estadosDe(v);
         const general = estados.reduce((a, e) => (PESO[e.tipo] > PESO[a] ? e.tipo : a), "vigente");
         const proximos = estados.map((e) => e.dias).filter((d) => d !== null && d >= 0);
+        const fechas = [
+          aFecha(v.soat_vencimiento),
+          aFecha(v.circulacion_vencimiento),
+          ...(v.carreta?.activo ? [aFecha(v.carreta.vencimiento)] : []),
+        ];
         return {
           ...v,
           estados,
           general,
+          fechas,
+          sinChofer: !tieneChofer(v),
           proximo: proximos.length ? Math.min(...proximos) : Infinity,
         };
       }),
@@ -507,23 +706,46 @@ function Veiculos() {
       vigente: conEstado.filter((v) => v.general === "vigente").length,
       pronto: conEstado.filter((v) => v.general === "pronto").length,
       vencido: conEstado.filter((v) => v.general === "vencido").length,
+      sinChofer: conEstado.filter((v) => v.sinChofer).length,
     }),
+    [conEstado]
+  );
+
+  // Botones de placas, en orden alfabético
+  const placasLista = useMemo(
+    () => [...conEstado].sort((a, b) => (a.placa || "").localeCompare(b.placa || "")),
     [conEstado]
   );
 
   const ventana = VENTANAS.find((v) => v.id === ventanaId);
 
+  const rangoActivo = Boolean(desde || hasta);
+  const ini = desde ? inicioDeDia(deInput(desde)).getTime() : -Infinity;
+  const fin = hasta ? inicioDeDia(deInput(hasta)).getTime() : Infinity;
+
   const filtrados = useMemo(() => {
     const b = busqueda.trim().toLowerCase();
 
+    const enRango = (f) => {
+      if (!f) return false;
+      const t = inicioDeDia(f).getTime();
+      return t >= ini && t <= fin;
+    };
+
     const lista = conEstado.filter((v) => {
       if (filtro !== "todos" && v.general !== filtro) return false;
+
+      if (soloSinChofer && !v.sinChofer) return false;
+
+      if (placasSel.length && !placasSel.includes(v.placa)) return false;
 
       if (
         ventana.dias !== null &&
         !v.estados.some((e) => e.dias !== null && e.dias >= 0 && e.dias <= ventana.dias)
       )
         return false;
+
+      if (rangoActivo && !v.fechas.some(enRango)) return false;
 
       if (!b) return true;
       return (
@@ -534,9 +756,14 @@ function Veiculos() {
     });
 
     // Con un rango de fechas activo, primero los que vencen antes
-    if (ventana.dias !== null) lista.sort((a, b2) => a.proximo - b2.proximo);
+    if (rangoActivo) {
+      const primera = (v) => Math.min(...v.fechas.filter(enRango).map((f) => f.getTime()));
+      lista.sort((a, b2) => primera(a) - primera(b2));
+    } else if (ventana.dias !== null) {
+      lista.sort((a, b2) => a.proximo - b2.proximo);
+    }
     return lista;
-  }, [conEstado, busqueda, filtro, ventana]);
+  }, [conEstado, busqueda, filtro, ventana, placasSel, soloSinChofer, rangoActivo, ini, fin]);
 
   const KPIS = [
     { id: "todos", label: "Total" },
@@ -545,13 +772,48 @@ function Veiculos() {
     { id: "vencido", label: "Vencidos" },
   ];
 
-  const hayFiltros = filtro !== "todos" || ventanaId !== "todas" || busqueda.trim() !== "";
+  const hayFiltros =
+    filtro !== "todos" ||
+    ventanaId !== "todas" ||
+    rangoActivo ||
+    placasSel.length > 0 ||
+    soloSinChofer ||
+    busqueda.trim() !== "";
 
   const limpiarFiltros = () => {
     setFiltro("todos");
     setVentanaId("todas");
+    setDesde("");
+    setHasta("");
+    setPlacasSel([]);
+    setSoloSinChofer(false);
     setBusqueda("");
   };
+
+  const elegirVentana = (id) => {
+    setVentanaId(id);
+    setDesde("");
+    setHasta("");
+  };
+
+  const aplicarFechas = (d, h) => {
+    setDesde(d);
+    setHasta(h);
+    if (d || h) setVentanaId("todas");
+  };
+
+  const alternarPlaca = (placa) =>
+    setPlacasSel((sel) => (sel.includes(placa) ? sel.filter((p) => p !== placa) : [...sel, placa]));
+
+  const fmt = (t) => fechaCorta(deInput(t));
+  const rangoTexto =
+    desde && hasta
+      ? `${fmt(desde)} – ${fmt(hasta)}`
+      : desde
+      ? `Desde ${fmt(desde)}`
+      : hasta
+      ? `Hasta ${fmt(hasta)}`
+      : "";
 
   return (
     <div className="vh-page">
@@ -564,7 +826,7 @@ function Veiculos() {
               Volver al panel
             </button>
             <h1>Vehículos</h1>
-            <p>Controla SOAT, circulación, carretas y choferes de tu flota.</p>
+            <p>Controla SOAT, revisión técnica, carretas y choferes de tu flota.</p>
           </div>
 
           <button type="button" className="vh-btn vh-btn-primary" onClick={abrirNuevo}>
@@ -592,7 +854,7 @@ function Veiculos() {
           ))}
         </div>
 
-        {/* ---------- Búsqueda y rango de vencimiento ---------- */}
+        {/* ---------- Búsqueda y fechas ---------- */}
         <div className="vh-toolbar">
           <label className="vh-search">
             <IconBuscar size={18} />
@@ -604,23 +866,86 @@ function Veiculos() {
             />
           </label>
 
+          <button
+            type="button"
+            aria-pressed={soloSinChofer}
+            className={`vh-chip-toggle ${soloSinChofer ? "is-active" : ""}`}
+            onClick={() => setSoloSinChofer((s) => !s)}
+          >
+            <IconUsuario size={17} />
+            Sin chofer
+            <span className="vh-chip-count">{conteo.sinChofer}</span>
+          </button>
+
           <div className="vh-window">
-            <span>Vence en</span>
+            <span className="vh-window-label">Vence en</span>
             <div className="vh-seg" role="group" aria-label="Rango de vencimiento">
               {VENTANAS.map((w) => (
                 <button
                   key={w.id}
                   type="button"
-                  aria-pressed={ventanaId === w.id}
-                  className={ventanaId === w.id ? "is-active" : ""}
-                  onClick={() => setVentanaId(w.id)}
+                  aria-pressed={ventanaId === w.id && !rangoActivo}
+                  className={ventanaId === w.id && !rangoActivo ? "is-active" : ""}
+                  onClick={() => elegirVentana(w.id)}
                 >
                   {w.label}
                 </button>
               ))}
             </div>
+
+            <button
+              type="button"
+              className={`vh-date-btn ${rangoActivo ? "is-active" : ""}`}
+              onClick={() => setDialogoFecha(true)}
+            >
+              <IconCalendario size={17} />
+              {rangoActivo ? "Cambiar fechas" : "Elegir fechas"}
+            </button>
           </div>
         </div>
+
+        {rangoActivo && (
+          <div className="vh-active">
+            <span className="vh-tag">
+              <IconCalendario size={15} />
+              {rangoTexto}
+              <button type="button" onClick={() => aplicarFechas("", "")} aria-label="Quitar fechas">
+                <IconCerrar size={13} />
+              </button>
+            </span>
+          </div>
+        )}
+
+        {/* ---------- Placas como botones ---------- */}
+        {conteo.todos > 0 && (
+          <section className="vh-plates" aria-label="Filtrar por placa">
+            <div className="vh-plates-head">
+              <span>Placas</span>
+              {placasSel.length > 0 && (
+                <button type="button" className="vh-link" onClick={() => setPlacasSel([])}>
+                  Quitar ({placasSel.length})
+                </button>
+              )}
+            </div>
+
+            <div className="vh-plates-row">
+              {placasLista.map((v) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  aria-pressed={placasSel.includes(v.placa)}
+                  className={`vh-chip-plate is-${v.general} ${
+                    placasSel.includes(v.placa) ? "is-active" : ""
+                  }`}
+                  onClick={() => alternarPlaca(v.placa)}
+                >
+                  <i />
+                  {v.placa}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* ---------- Lista ---------- */}
         {errorCarga ? (
@@ -675,11 +1000,13 @@ function Veiculos() {
                   </div>
 
                   <div className="vh-card-body">
-                    <div className="vh-chofer">
-                      <span className="vh-avatar">{iniciales(v.chofer)}</span>
+                    <div className={`vh-chofer ${v.sinChofer ? "is-sin" : ""}`}>
+                      <span className={`vh-avatar ${v.sinChofer ? "is-empty" : ""}`}>
+                        {v.sinChofer ? "?" : iniciales(v.chofer)}
+                      </span>
                       <div>
-                        <strong>{v.chofer || "Sin chofer"}</strong>
-                        <small>Chofer asignado</small>
+                        <strong>{v.sinChofer ? "Sin chofer" : v.chofer}</strong>
+                        <small>{v.sinChofer ? "Aún no tiene chofer asignado" : "Chofer asignado"}</small>
                       </div>
                     </div>
 
@@ -691,14 +1018,14 @@ function Veiculos() {
                       />
 
                       <Documento
-                        nombre="Circulación"
+                        nombre="Revisión técnica"
                         fecha={aFecha(v.circulacion_vencimiento)}
                         estado={v.estados[1]}
                       />
 
                       {lleva ? (
                         <Documento
-                          nombre="Circulación carreta"
+                          nombre="Revisión técnica"
                           placa={v.carreta.placa}
                           fecha={aFecha(v.carreta.vencimiento)}
                           estado={v.estados[2]}
@@ -748,6 +1075,16 @@ function Veiculos() {
         )}
       </div>
 
+      {/* ---------- Diálogo de fechas ---------- */}
+      {dialogoFecha && (
+        <DialogoFechas
+          desde={desde}
+          hasta={hasta}
+          onAplicar={aplicarFechas}
+          onCerrar={cerrarDialogo}
+        />
+      )}
+
       {/* ---------- Panel del formulario (oculto hasta que lo abras) ---------- */}
       <Panel
         abierto={panel}
@@ -786,14 +1123,14 @@ function Veiculos() {
               {errores.placa && <span className="vh-error">{errores.placa}</span>}
             </div>
 
-            <div className={`vh-field ${errores.chofer ? "has-error" : ""}`}>
-              <label>Chofer</label>
+            <div className="vh-field">
+              <label>Chofer (opcional)</label>
               <SelectorChofer
                 value={form.chofer}
                 opciones={choferes}
                 onChange={(v) => cambiar("chofer", v)}
               />
-              {errores.chofer && <span className="vh-error">{errores.chofer}</span>}
+              <small className="vh-help">Puedes dejarlo sin chofer y asignarlo después.</small>
             </div>
 
             <div className={`vh-field ${errores.soat ? "has-error" : ""}`}>
@@ -807,22 +1144,22 @@ function Veiculos() {
               {errores.soat && <span className="vh-error">{errores.soat}</span>}
             </div>
 
-            <div className={`vh-field ${errores.circulacion ? "has-error" : ""}`}>
-              <label htmlFor="circulacion">Vencimiento de la circulación</label>
+            <div className={`vh-field ${errores.revision ? "has-error" : ""}`}>
+              <label htmlFor="revision">Vencimiento de la revisión técnica</label>
               <input
-                id="circulacion"
+                id="revision"
                 type="date"
-                value={form.circulacion}
-                onChange={(e) => cambiar("circulacion", e.target.value)}
+                value={form.revision}
+                onChange={(e) => cambiar("revision", e.target.value)}
               />
-              {errores.circulacion && <span className="vh-error">{errores.circulacion}</span>}
+              {errores.revision && <span className="vh-error">{errores.revision}</span>}
             </div>
 
-            {/* Carreta (solo circulación) */}
+            {/* Carreta (solo revisión técnica) */}
             <div className="vh-switch-row">
               <div>
                 <strong>Lleva carreta</strong>
-                <small>Agrega su placa y el vencimiento de su circulación</small>
+                <small>Agrega su placa y el vencimiento de su revisión técnica</small>
               </div>
               <button
                 type="button"
@@ -852,7 +1189,7 @@ function Veiculos() {
                 </div>
 
                 <div className={`vh-field ${errores.carretaVence ? "has-error" : ""}`}>
-                  <label htmlFor="carretaVence">Vencimiento de la circulación de la carreta</label>
+                  <label htmlFor="carretaVence">Vencimiento de la revisión técnica de la carreta</label>
                   <input
                     id="carretaVence"
                     type="date"
@@ -896,8 +1233,8 @@ function Veiculos() {
                 <span className="vh-error">{errores.avisar}</span>
               ) : (
                 <small className="vh-help">
-                  Cuando falten {form.avisar || "…"} días o menos para el SOAT o las circulaciones,
-                  el vehículo pasa a "Por vencer".
+                  Cuando falten {form.avisar || "…"} días o menos para el SOAT o las revisiones
+                  técnicas, el vehículo pasa a "Por vencer".
                 </small>
               )}
             </div>

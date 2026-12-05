@@ -7,6 +7,8 @@ import { BannerVista, usePermisos } from "../hooks/usePermisos.jsx";
 import "../assets/style/dashboard.css";
 import "../assets/style/dashboard-vista.css";
 import "../assets/style/permisos.css";
+import BotonAccesoDirecto from "../components/BotonAccesoDirecto.jsx";
+import BotonActualizar from "../components/BotonActualizar.jsx";
 
 /* ---------- Sesión: viene de localStorage (la guarda Login.jsx) ---------- */
 
@@ -509,6 +511,9 @@ function Dashboard() {
               </span>
             )
           )}
+
+          <BotonActualizar className="dash-logout" />
+          <BotonAccesoDirecto className="dash-logout" />
 
           {soyAdmin && (
             <button

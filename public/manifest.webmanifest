@@ -1,0 +1,14 @@
+{
+  "name": "Secar G S.A.C.",
+  "short_name": "Secar G",
+  "description": "Plataforma de gestión de Secar G S.A.C.",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f6f5f1",
+  "theme_color": "#14161d",
+  "icons": [
+    { "src": "/acceso-directo/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/acceso-directo/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

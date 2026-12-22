@@ -23,9 +23,9 @@ const URL_ANALISIS = "https://analisis-aydkgkhp4a-uc.a.run.app";
 
 // Tipos de flete (lo que se guarda en `flete` es el id)
 const FLETES = [
-  { id: "quemada", label: "Caña de azúcar quemada", corto: "Quemada", color: "#e8590c" },
-  { id: "sinquemar", label: "Caña de azúcar sin quemar", corto: "Sin quemar", color: "#19b36b" },
-  { id: "paja", label: "Paja", corto: "Paja", color: "#e0a800" },
+  { id: "quemada", label: "Caña de azúcar quemada", corto: "Quemada", color: "#d9480f" },
+  { id: "sinquemar", label: "Caña de azúcar sin quemar", corto: "Sin quemar", color: "#0f9d76" },
+  { id: "paja", label: "Paja", corto: "Paja", color: "#e0a100" },
 ];
 const tipoFlete = (id) => FLETES.find((f) => f.id === id) || null;
 
@@ -358,13 +358,51 @@ function SkeletonGrafico({ alto = 220 }) {
 
 /* ---------- Gráficos (SVG, sin librerías) ---------- */
 
+// Curva suave que pasa por todos los puntos sin inventar picos (monótona en X)
+function curva(pts) {
+  const n = pts.length;
+  if (!n) return "";
+  const f = (v) => v.toFixed(1);
+  let d = `M${f(pts[0].x)} ${f(pts[0].y)}`;
+  if (n === 1) return d;
+
+  const m = []; // pendiente de cada tramo
+  for (let i = 0; i < n - 1; i++)
+    m.push((pts[i + 1].y - pts[i].y) / (pts[i + 1].x - pts[i].x));
+  const t = pts.map((_, i) => {
+    if (i === 0) return m[0];
+    if (i === n - 1) return m[n - 2];
+    if (m[i - 1] * m[i] <= 0) return 0;
+    return (2 * m[i - 1] * m[i]) / (m[i - 1] + m[i]);
+  });
+
+  for (let i = 0; i < n - 1; i++) {
+    const h = (pts[i + 1].x - pts[i].x) / 3;
+    d += ` C${f(pts[i].x + h)} ${f(pts[i].y + t[i] * h)} ${f(pts[i + 1].x - h)} ${f(
+      pts[i + 1].y - t[i + 1] * h
+    )} ${f(pts[i + 1].x)} ${f(pts[i + 1].y)}`;
+  }
+  return d;
+}
+
 function GraficoLinea({ puntos, formato, base }) {
   const [hover, setHover] = useState(null);
-  const W = 640;
-  const H = 250;
-  const ML = 50;
+  const [W, setW] = useState(640);
+  const caja = useRef(null);
+
+  // El dibujo usa el ancho real: letras y líneas miden igual en celular y PC
+  useEffect(() => {
+    const el = caja.current;
+    if (!el) return;
+    const obs = new ResizeObserver(([e]) => setW(Math.max(260, Math.round(e.contentRect.width))));
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
+  const H = W < 480 ? 220 : 270;
+  const ML = 46;
   const MR = 14;
-  const MT = 12;
+  const MT = 22;
   const MB = 30;
   const iw = W - ML - MR;
   const ih = H - MT - MB;
@@ -377,8 +415,7 @@ function GraficoLinea({ puntos, formato, base }) {
   const conI = puntos.map((p, i) => ({ ...p, i }));
   const reales = conI.filter((p) => !p.pred);
   const preds = conI.filter((p) => p.pred);
-  const ruta = (arr) =>
-    arr.map((p, k) => `${k ? "L" : "M"}${x(p.i).toFixed(1)} ${y(p.valor).toFixed(1)}`).join(" ");
+  const ruta = (arr) => curva(arr.map((p) => ({ x: x(p.i), y: y(p.valor) })));
   const rutaPred = preds.length ? ruta([...reales.slice(-1), ...preds]) : "";
   const area =
     reales.length > 1
@@ -387,76 +424,118 @@ function GraficoLinea({ puntos, formato, base }) {
         ).toFixed(1)} ${y(0)} Z`
       : "";
 
-  const paso = Math.max(1, Math.ceil(n / 6));
-  const bw = n === 1 ? iw : iw / (n - 1);
-  const act = hover != null ? puntos[hover] : null;
+  const paso = Math.max(1, Math.ceil(n / (W < 480 ? 5 : 8)));
+  // Al cambiar de datos puede quedar un índice que ya no existe
+  const sel = hover != null && hover < n ? hover : null;
+  const act = sel != null ? puntos[sel] : null;
+  const inicioPred = preds.length ? x(reales.length ? reales[reales.length - 1].i : preds[0].i) : 0;
+
+  const alMover = (e) => {
+    const px = e.clientX - e.currentTarget.getBoundingClientRect().left;
+    const i = n === 1 ? 0 : Math.round(((px - ML) / iw) * (n - 1));
+    setHover(Math.min(n - 1, Math.max(0, i)));
+  };
+
+  const alTeclear = (e) => {
+    if (e.key === "Escape") setHover(null);
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    const d = e.key === "ArrowRight" ? 1 : -1;
+    setHover(sel == null ? (d > 0 ? 0 : n - 1) : Math.min(n - 1, Math.max(0, sel + d)));
+  };
 
   return (
-    <div className="cb-chart" onMouseLeave={() => setHover(null)}>
-      <div className="cb-readout">
+    <div className="cb-chart">
+      <div className="cb-readout" aria-live="polite">
         <span>{act ? act.largo : base.texto}</span>
         <strong>{formato(act ? act.valor : base.valor)}</strong>
       </div>
 
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Gráfico de líneas">
-        {[0, 1, 2, 3, 4].map((k) => {
-          const v = (max * k) / 4;
-          return (
-            <g key={k}>
-              <line className="cb-grid-line" x1={ML} x2={W - MR} y1={y(v)} y2={y(v)} />
-              <text className="cb-axis" x={ML - 8} y={y(v) + 4} textAnchor="end">
-                {abreviar(v)}
+      <div
+        ref={caja}
+        className="cb-plot"
+        tabIndex={0}
+        role="group"
+        aria-label="Gráfico de líneas. Usa las flechas para recorrer los valores."
+        onPointerDown={alMover}
+        onPointerMove={alMover}
+        onPointerLeave={() => setHover(null)}
+        onKeyDown={alTeclear}
+        onBlur={() => setHover(null)}
+      >
+        <svg viewBox={`0 0 ${W} ${H}`} height={H} aria-hidden="true">
+          <defs>
+            <linearGradient id="cb-degradado" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#0071e3" stopOpacity="0.2" />
+              <stop offset="1" stopColor="#0071e3" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+
+          {preds.length > 0 && (
+            <>
+              <rect
+                className="cb-zona-pred"
+                x={inicioPred}
+                y={MT}
+                width={W - MR - inicioPred}
+                height={ih}
+                rx="6"
+              />
+              <text className="cb-axis" x={W - MR} y={MT - 8} textAnchor="end">
+                Estimado
               </text>
-            </g>
-          );
-        })}
+            </>
+          )}
 
-        {area && <path className="cb-area" d={area} />}
-        {reales.length > 0 && <path className="cb-line" d={ruta(reales)} fill="none" />}
-        {rutaPred && <path className="cb-line cb-line-pred" d={rutaPred} fill="none" />}
+          {[0, 1, 2, 3, 4].map((k) => {
+            const v = (max * k) / 4;
+            return (
+              <g key={k}>
+                <line className="cb-grid-line" x1={ML} x2={W - MR} y1={y(v)} y2={y(v)} />
+                <text className="cb-axis" x={ML - 10} y={y(v) + 4} textAnchor="end">
+                  {abreviar(v)}
+                </text>
+              </g>
+            );
+          })}
 
-        {hover != null && (
-          <line className="cb-guide" x1={x(hover)} x2={x(hover)} y1={MT} y2={MT + ih} />
-        )}
+          {area && <path className="cb-area" d={area} />}
+          {reales.length > 0 && <path className="cb-line" d={ruta(reales)} fill="none" />}
+          {rutaPred && <path className="cb-line cb-line-pred" d={rutaPred} fill="none" />}
 
-        {conI.map((p) => (
-          <circle
-            key={p.i}
-            className={`cb-dot ${p.pred ? "is-pred" : ""} ${hover === p.i ? "is-on" : ""}`}
-            cx={x(p.i)}
-            cy={y(p.valor)}
-            r={hover === p.i ? 5 : 3.5}
-          />
-        ))}
+          {sel != null && (
+            <line className="cb-guide" x1={x(sel)} x2={x(sel)} y1={MT} y2={MT + ih} />
+          )}
 
-        {conI.map(
-          (p) =>
-            p.i % paso === 0 && (
-              <text
-                key={`x${p.i}`}
-                className="cb-axis"
-                x={x(p.i)}
-                y={H - 8}
-                textAnchor="middle"
-              >
-                {p.label}
-              </text>
-            )
-        )}
+          {/* Puntos: solo el elegido, los estimados y el último dato real */}
+          {conI
+            .filter((p) => p.pred || p.i === sel || p.i === reales.length - 1)
+            .map((p) => (
+              <circle
+                key={p.i}
+                className={`cb-dot ${p.pred ? "is-pred" : ""} ${sel === p.i ? "is-on" : ""}`}
+                cx={x(p.i)}
+                cy={y(p.valor)}
+                r={sel === p.i ? 6 : 4.5}
+              />
+            ))}
 
-        {conI.map((p) => (
-          <rect
-            key={`h${p.i}`}
-            x={x(p.i) - bw / 2}
-            y={MT}
-            width={bw}
-            height={ih}
-            fill="transparent"
-            onMouseEnter={() => setHover(p.i)}
-            onClick={() => setHover(p.i)}
-          />
-        ))}
-      </svg>
+          {conI.map(
+            (p) =>
+              p.i % paso === 0 && (
+                <text
+                  key={`x${p.i}`}
+                  className="cb-axis"
+                  x={x(p.i)}
+                  y={H - 8}
+                  textAnchor={p.i === n - 1 && n > 1 ? "end" : "middle"}
+                >
+                  {p.label}
+                </text>
+              )
+          )}
+        </svg>
+      </div>
     </div>
   );
 }
@@ -466,7 +545,7 @@ function Barras({ items, formato }) {
   return (
     <ul className="cb-bars">
       {items.map((it, k) => (
-        <li key={it.label}>
+        <li key={it.label} title={`${it.label}: ${formato(it.valor)}`}>
           <span className="cb-plate cb-plate-mini">{it.label}</span>
           <div className="cb-bar-track">
             <span
@@ -474,7 +553,10 @@ function Barras({ items, formato }) {
               style={{ width: `${Math.max(3, (it.valor / max) * 100)}%`, animationDelay: `${k * 40}ms` }}
             />
           </div>
-          <strong>{formato(it.valor)}</strong>
+          <strong>
+            {formato(it.valor)}
+            {it.mejor && <em className="cb-mejor">El mejor</em>}
+          </strong>
         </li>
       ))}
     </ul>
@@ -482,24 +564,33 @@ function Barras({ items, formato }) {
 }
 
 function Dona({ items, formato }) {
+  const [foco, setFoco] = useState(null); // parte señalada (dona o leyenda)
   const total = items.reduce((a, i) => a + i.valor, 0);
+  const elegido = items.find((i) => i.label === foco) || null;
+  const separacion = items.length > 1 ? 1 : 0;
   let acum = 0;
   return (
-    <div className="cb-donut-wrap">
+    <div className="cb-donut-wrap" onPointerLeave={() => setFoco(null)}>
       <svg viewBox="0 0 42 42" className="cb-donut" role="img" aria-label="Gráfico circular">
-        <circle cx="21" cy="21" r="15.9155" fill="none" stroke="#eef0f4" strokeWidth="6" />
+        <circle cx="21" cy="21" r="15.9155" fill="none" stroke="#f2f2f5" strokeWidth="4.6" />
         {items.map((it) => {
           const pct = total ? (it.valor / total) * 100 : 0;
           const el = (
             <circle
               key={it.label}
+              data-parte=""
+              className={elegido && elegido !== it ? "is-off" : ""}
+              onPointerEnter={() => setFoco(it.label)}
+              onPointerDown={() => setFoco(it.label)}
               cx="21"
               cy="21"
               r="15.9155"
               fill="none"
               stroke={it.color}
-              strokeWidth="6"
-              strokeDasharray={`${pct} ${100 - pct}`}
+              strokeWidth="4.6"
+              strokeDasharray={`${Math.max(0.4, pct - separacion)} ${
+                100 - Math.max(0.4, pct - separacion)
+              }`}
               strokeDashoffset={25 - acum}
             />
           );
@@ -507,16 +598,20 @@ function Dona({ items, formato }) {
           return el;
         })}
         <text x="21" y="20" textAnchor="middle" className="cb-donut-num">
-          {fmt(total)}
+          {fmt(elegido ? elegido.valor : total)}
         </text>
         <text x="21" y="26" textAnchor="middle" className="cb-donut-sub">
-          tn
+          {elegido ? elegido.label : "toneladas"}
         </text>
       </svg>
 
       <ul className="cb-legend">
         {items.map((it) => (
-          <li key={it.label}>
+          <li
+            key={it.label}
+            className={elegido === it ? "is-on" : ""}
+            onPointerEnter={() => setFoco(it.label)}
+          >
             <i style={{ background: it.color }} />
             <span>{it.label}</span>
             <strong>{formato(it.valor)}</strong>

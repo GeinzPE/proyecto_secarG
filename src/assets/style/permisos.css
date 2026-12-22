@@ -18,43 +18,43 @@
   margin-bottom: 16px;
 }
 .pm-top h1 { margin: 6px 0 4px; font-size: 20px; line-height: 1.25; }
-.pm-top p { margin: 0; color: #6b7280; font-size: 13px; line-height: 1.4; }
+.pm-top p { margin: 0; color: var(--ap-muted); font-size: 13px; line-height: 1.4; }
 .pm-back {
   border: 0; background: none; padding: 8px 0; min-height: 40px;
-  color: #2563eb; font: inherit; font-size: 14px; cursor: pointer;
+  color: var(--ap-blue); font: inherit; font-size: 14px; cursor: pointer;
 }
 
 /* ---------- Botón ---------- */
 .pm-btn {
   width: 100%;
   min-height: 44px;
-  border: 0; background: #111827; color: #fff;
+  border: 0; background: var(--ap-ink); color: #fff;
   border-radius: 12px; padding: 10px 16px;
   font: inherit; font-weight: 600; cursor: pointer;
 }
-.pm-btn:hover { background: #1f2937; }
+.pm-btn:hover { background: var(--ap-blue-dark); }
 .pm-btn:active { transform: scale(.98); }
 
 /* ---------- Tarjetas ---------- */
 .pm-card {
   background: #fff;
-  border: 1px solid #e5e7eb;
-  border-radius: 16px;
-  padding: 14px;
+  border: 1px solid var(--ap-line);
+  border-radius: 22px;
+  padding: 18px;
   margin-bottom: 14px;
 }
 .pm-card h2 {
-  margin: 0 0 12px; font-size: 15px;
+  margin: 0 0 12px; font-size: 18px; font-weight: 600; letter-spacing: -0.02em;
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
 }
-.pm-count { background: #eef0f3; border-radius: 999px; padding: 2px 9px; font-size: 12px; color: #4b5563; }
+.pm-count { background: var(--ap-track); border-radius: 999px; padding: 2px 9px; font-size: 12px; color: var(--ap-muted); }
 
 /* ---------- Listas ---------- */
 .pm-mods, .pm-team { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 
 .pm-mods li, .pm-team li {
   display: flex; align-items: center; gap: 10px;
-  padding: 12px; background: #f8f9fb; border-radius: 12px;
+  padding: 12px; background: var(--ap-fill); border-radius: 12px;
   min-width: 0;
 }
 .pm-mods li > div, .pm-team li > div { flex: 1; min-width: 0; }
@@ -64,25 +64,25 @@
   overflow-wrap: anywhere;
 }
 .pm-mods small, .pm-team small {
-  display: block; color: #6b7280; font-size: 12px; margin-top: 2px;
+  display: block; color: var(--ap-muted); font-size: 12px; margin-top: 2px;
   line-height: 1.35; overflow-wrap: anywhere;
 }
 
-.pm-team em { font-style: normal; font-size: 12px; color: #6b7280; white-space: nowrap; flex: none; }
+.pm-team em { font-style: normal; font-size: 12px; color: var(--ap-muted); white-space: nowrap; flex: none; }
 
 .pm-avatar {
   width: 36px; height: 36px; border-radius: 50%;
-  background: #e8f0ff; color: #1d4ed8;
+  background: var(--ap-blue-soft); color: var(--ap-blue-dark);
   display: grid; place-items: center;
   font-weight: 700; font-size: 13px; flex: none;
 }
 
 /* ---------- Estado + interruptor ---------- */
 .pm-state {
-  font-size: 12px; font-weight: 600; color: #b45309; background: #fff1d6;
+  font-size: 12px; font-weight: 600; color: var(--ap-muted); background: var(--ap-track);
   padding: 3px 9px; border-radius: 999px; white-space: nowrap; flex: none;
 }
-.pm-state.is-on { color: #15803d; background: #dcfce7; }
+.pm-state.is-on { color: var(--ap-ok); background: var(--ap-ok-soft); }
 
 .pm-switch {
   position: relative; width: 48px; height: 28px;
@@ -95,14 +95,14 @@
   border-radius: 50%; background: #fff;
   box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s;
 }
-.pm-switch.is-on { background: #2563eb; }
+.pm-switch.is-on { background: var(--ap-blue); }
 .pm-switch.is-on span { transform: translateX(20px); }
 .pm-switch:focus-visible, .pm-btn:focus-visible, .pm-back:focus-visible {
-  outline: 2px solid #2563eb; outline-offset: 2px;
+  outline: 2px solid var(--ap-blue); outline-offset: 2px;
 }
 
-.pm-note { margin: 12px 0 0; font-size: 12px; color: #6b7280; line-height: 1.4; }
-.pm-empty { color: #6b7280; font-size: 14px; margin: 0; }
+.pm-note { margin: 12px 0 0; font-size: 12px; color: var(--ap-muted); line-height: 1.4; }
+.pm-empty { color: var(--ap-muted); font-size: 14px; margin: 0; }
 
 /* ---------- Franja "vista de trabajador" ---------- */
 .pm-banner {
@@ -110,7 +110,7 @@
   display: flex; align-items: center; justify-content: center;
   gap: 8px 12px; flex-wrap: wrap; text-align: center;
   padding: 8px 14px; padding-top: max(8px, env(safe-area-inset-top));
-  background: #1d4ed8; color: #fff; font-size: 13px;
+  background: var(--ap-blue-dark); color: #fff; font-size: 13px;
 }
 .pm-banner button {
   min-height: 32px;
@@ -142,8 +142,8 @@
 
   .pm-btn { width: auto; padding: 10px 18px; }
 
-  .pm-card { padding: 18px 20px; margin-bottom: 16px; }
-  .pm-card h2 { font-size: 16px; }
+  .pm-card { padding: 24px; margin-bottom: 16px; }
+  .pm-card h2 { font-size: 20px; }
 
   .pm-mods li { padding: 12px 14px; gap: 12px; }
   .pm-team li { padding: 10px 12px; gap: 12px; }
@@ -155,21 +155,21 @@
 }
 
 /* ---------- Formulario y edición de usuarios ---------- */
-.pm-form { display: grid; gap: 12px; }
-.pm-field { display: grid; gap: 4px; font-size: 13px; color: #374151; min-width: 0; }
+.pm-form { display: grid; gap: 14px; }
+.pm-field { display: grid; gap: 6px; font-size: 14px; font-weight: 500; color: var(--ap-ink); min-width: 0; }
 .pm-input {
-  width: 100%; min-height: 42px; padding: 9px 12px;
-  border: 1px solid #d1d5db; border-radius: 10px; background: #fff;
-  font: inherit; font-size: 14px; color: #111827;
+  width: 100%; min-height: 48px; padding: 10px 15px;
+  border: 1.5px solid transparent; border-radius: 14px; background: var(--ap-fill);
+  font: inherit; font-size: 14px; color: var(--ap-ink);
 }
-.pm-input:focus { outline: 2px solid #2563eb; outline-offset: 1px; border-color: transparent; }
+.pm-input:focus { outline: none; background: #fff; border-color: var(--ap-blue); box-shadow: 0 0 0 4px var(--ap-blue-soft); }
 .pm-checks { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 4px 0; }
-.pm-check { display: flex; align-items: center; gap: 6px; font-size: 14px; color: #111827; min-height: 32px; }
-.pm-check input { width: 18px; height: 18px; }
+.pm-check { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--ap-ink); min-height: 32px; }
+.pm-check input { width: 20px; height: 20px; accent-color: var(--ap-blue); }
 
 .pm-alert { padding: 10px 14px; border-radius: 10px; margin-bottom: 14px; font-size: 14px; }
-.pm-alert.is-ok { background: #dcfce7; color: #15803d; }
-.pm-alert.is-error { background: #fee2e2; color: #b91c1c; }
+.pm-alert.is-ok { background: var(--ap-ok-soft); color: var(--ap-ok); }
+.pm-alert.is-error { background: var(--ap-bad-soft); color: var(--ap-bad); }
 
 .pm-team-edit { grid-template-columns: 1fr !important; }
 .pm-user { flex-direction: column; align-items: stretch !important; gap: 12px !important; }
@@ -177,19 +177,29 @@
 .pm-user-head > div { flex: 1; min-width: 120px; }
 .pm-select-rol { width: auto; min-width: 140px; }
 .pm-user .pm-mods li { background: #fff; }
-.pm-edit { display: grid; gap: 10px; padding: 12px; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; }
+@media (min-width: 640px) { .pm-user .pm-mods { grid-template-columns: 1fr 1fr; } }
+.pm-edit { display: grid; gap: 10px; padding: 12px; background: #fff; border: 1px solid var(--ap-line); border-radius: 12px; }
 .pm-edit-actions { display: flex; flex-direction: column; gap: 8px; }
-.pm-btn-ghost { background: #fff; color: #111827; border: 1px solid #d1d5db; }
-.pm-btn-ghost:hover { background: #f3f4f6; }
+.pm-btn-ghost { background: var(--ap-track); color: var(--ap-ink); border: 1px solid transparent; }
+.pm-btn-ghost:hover { background: #dedee3; }
 @media (min-width: 640px) {
   .pm-edit-actions { flex-direction: row; }
   .pm-edit-actions .pm-btn { width: auto; }
 }
-.pm-btn-danger { background: #fff; color: #b91c1c; border: 1px solid #fecaca; }
-.pm-btn-danger:hover { background: #fef2f2; }
+.pm-btn-danger { background: var(--ap-bad-soft); color: var(--ap-bad); border: 1px solid transparent; }
+.pm-btn-danger:hover { background: #ffdcd9; }
 .pm-btn:disabled { opacity: .5; cursor: not-allowed; }
 
 /* Respeta a quien desactiva animaciones */
 @media (prefers-reduced-motion: reduce) {
   .pm-switch, .pm-switch span, .pm-btn { transition: none; }
+}
+
+/* PC: formulario en dos columnas */
+@media (min-width: 640px) {
+  .pm-form { grid-template-columns: 1fr 1fr; gap: 16px; }
+  .pm-form > div, .pm-form > .pm-btn { grid-column: 1 / -1; }
+  .pm-form > .pm-btn { justify-self: start; }
+  .pm-team .pm-user { padding: 18px; border-radius: 18px; }
+  .pm-user > .pm-btn { align-self: flex-start; }
 }

@@ -18,11 +18,11 @@ html, body, #root {
   width: 100%;
   display: flex;
   flex-direction: column;
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--fuente);
   color: #14161d;
   background:
     radial-gradient(ellipse 700px 380px at 50% -80px, rgba(201, 162, 75, 0.16), transparent 70%),
-    #f6f5f1;
+    var(--ap-bg);
 }
 
 .fu-center {
@@ -172,7 +172,7 @@ html, body, #root {
   width: 100%;
   height: 48px;
   padding: 0 14px;
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--fuente);
   font-size: 16px; /* 16px evita el zoom automático en iPhone */
   color: #14161d;
   background: #fff;
@@ -196,7 +196,7 @@ html, body, #root {
 }
 
 .fu-field input:disabled {
-  background: #f6f5f1;
+  background: var(--ap-bg);
   cursor: not-allowed;
 }
 
@@ -220,7 +220,7 @@ html, body, #root {
 .fu-readonly input {
   padding-right: 42px;
   color: #6b6f78;
-  background: #f6f5f1;
+  background: var(--ap-bg);
   cursor: default;
 }
 
@@ -302,7 +302,7 @@ html, body, #root {
 }
 
 .fu-role.is-locked {
-  background: #f6f5f1;
+  background: var(--ap-bg);
   cursor: not-allowed;
 }
 
@@ -479,13 +479,13 @@ html, body, #root {
   justify-content: center;
   gap: 10px;
   padding: 15px 20px;
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--fuente);
   font-size: 15px;
   font-weight: 700;
   color: #f6f5f1 !important;
   background: #14161d !important;
   border: 1px solid #14161d !important;
-  border-radius: 12px !important;
+  border-radius: 999px !important;
   cursor: pointer;
   transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
@@ -514,7 +514,7 @@ html, body, #root {
   display: block;
   margin: 14px auto 0;
   padding: 8px 12px;
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--fuente);
   font-size: 13.5px;
   font-weight: 700;
   color: #6b6f78 !important;
@@ -573,7 +573,7 @@ html, body, #root {
   height: 16px;
   border-width: 2px;
   border-color: rgba(246, 245, 241, 0.35);
-  border-top-color: #f6f5f1;
+  border-top-color: var(--ap-bg);
 }
 
 @keyframes fu-spin {

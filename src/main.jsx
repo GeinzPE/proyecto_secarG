@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
 import './components/BotonAccesoDirecto.jsx'
+import './assets/style/apple.css' // va al final: acabado común de todas las pantallas
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

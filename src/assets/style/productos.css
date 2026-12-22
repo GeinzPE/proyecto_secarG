@@ -1,32 +1,31 @@
-@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
 
 .pd-page {
-  --bg: #f3f4f7;
-  --surface: #ffffff;
-  --ink: #101828;
-  --muted: #667085;
-  --line: #e4e7ec;
-  --field: #f3f4f7;
+  --bg: var(--ap-bg);
+  --surface: var(--ap-surface);
+  --ink: var(--ap-ink);
+  --muted: var(--ap-muted);
+  --line: var(--ap-line);
+  --field: var(--ap-fill);
 
-  --blue: #2f5bff;
-  --blue-soft: rgba(47, 91, 255, 0.1);
+  --blue: var(--ap-blue);
+  --blue-soft: var(--ap-blue-soft);
 
-  --ok: #0b7a46;
-  --ok-soft: #e7f6ee;
-  --ok-bar: #19b36b;
-  --warn: #a8530a;
-  --warn-soft: #fff2dc;
-  --warn-bar: #f5a524;
-  --bad: #c92a2e;
-  --bad-soft: #fdebec;
-  --bad-bar: #e5484d;
+  --ok: var(--ap-ok);
+  --ok-soft: var(--ap-ok-soft);
+  --ok-bar: var(--ap-ok-bar);
+  --warn: var(--ap-warn);
+  --warn-soft: var(--ap-warn-soft);
+  --warn-bar: var(--ap-warn-bar);
+  --bad: var(--ap-bad);
+  --bad-soft: var(--ap-bad-soft);
+  --bad-bar: var(--ap-bad-bar);
 
   min-height: 100vh;
   min-height: 100dvh;
   padding: 32px 24px 96px;
   background: var(--bg);
   color: var(--ink);
-  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  font-family: var(--fuente);
   text-align: left;
   color-scheme: light;
   box-sizing: border-box;
@@ -125,7 +124,7 @@
 
 .pd-page .pd-back:hover {
   color: var(--ink);
-  background: rgba(16, 24, 40, 0.06);
+  background: rgba(0, 0, 0, 0.06);
 }
 
 .pd-page .pd-top h1 {
@@ -173,11 +172,11 @@
 .pd-page .pd-btn-primary {
   color: #fff;
   background: var(--ink);
-  box-shadow: 0 10px 20px -12px rgba(16, 24, 40, 0.7);
+  box-shadow: 0 10px 20px -12px rgba(0, 0, 0, 0.7);
 }
 
 .pd-page .pd-btn-primary:hover:not(:disabled) {
-  background: #1d2939;
+  background: var(--ap-blue-dark);
 }
 
 .pd-page .pd-btn-ghost {
@@ -186,7 +185,7 @@
 }
 
 .pd-page .pd-btn-ghost:hover:not(:disabled) {
-  background: rgba(16, 24, 40, 0.04);
+  background: rgba(0, 0, 0, 0.04);
 }
 
 .pd-page .pd-btn-danger {
@@ -267,12 +266,12 @@
   background: var(--surface);
   border: 2px solid transparent;
   border-radius: 20px;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
 .pd-page .pd-kpi:hover {
-  box-shadow: 0 8px 20px -14px rgba(16, 24, 40, 0.4);
+  box-shadow: 0 8px 20px -14px rgba(0, 0, 0, 0.4);
 }
 
 .pd-page .pd-kpi.is-active {
@@ -308,7 +307,7 @@
 }
 
 .pd-page .pd-kpi strong {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--fuente);
   font-size: 3rem;
   font-weight: 700;
   line-height: 0.9;
@@ -335,7 +334,7 @@
   color: var(--muted);
   background: var(--surface);
   border-radius: 14px;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
   transition: box-shadow 0.15s;
 }
 
@@ -360,7 +359,7 @@
 }
 
 .pd-page .pd-search input::placeholder {
-  color: #98a2b3;
+  color: #8e8e93;
 }
 
 .pd-page .pd-search-clear {
@@ -376,7 +375,7 @@
 
 .pd-page .pd-search-clear:hover {
   color: var(--ink);
-  background: #e6e9ef;
+  background: var(--ap-track);
 }
 
 .pd-page .pd-window {
@@ -400,7 +399,7 @@
   gap: 2px;
   max-width: 100%;
   padding: 4px;
-  background: #e6e9ef;
+  background: var(--ap-track);
   border-radius: 13px;
   overflow-x: auto;
   scrollbar-width: none;
@@ -429,7 +428,7 @@
 .pd-page .pd-seg button.is-active {
   color: var(--ink);
   background: #fff;
-  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.14);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
 }
 
 .pd-page .pd-seg-full {
@@ -472,7 +471,7 @@
 }
 
 .pd-page .pd-chip:hover {
-  background: #f8f9fb;
+  background: #fafafc;
 }
 
 .pd-page .pd-chip.is-active {
@@ -505,7 +504,7 @@
 }
 
 .pd-page .pd-chip-add:hover {
-  background: rgba(47, 91, 255, 0.18);
+  background: rgba(0, 113, 227, 0.18);
 }
 
 .pd-page .pd-summary {
@@ -536,7 +535,7 @@
   overflow: hidden;
   background: var(--surface);
   border-radius: 24px;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 16px 32px -24px rgba(16, 24, 40, 0.35);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 16px 32px -24px rgba(0, 0, 0, 0.35);
   transition: box-shadow 0.2s;
   /* Solo se dibujan las tarjetas que están en pantalla */
   content-visibility: auto;
@@ -544,7 +543,7 @@
 }
 
 .pd-page .pd-card:hover {
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 22px 36px -22px rgba(16, 24, 40, 0.45);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 22px 36px -22px rgba(0, 0, 0, 0.45);
 }
 
 .pd-page .pd-main {
@@ -560,7 +559,7 @@
   width: 100%;
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  background: #e9ecf2;
+  background: #ececf0;
 }
 
 .pd-page .pd-ph {
@@ -603,7 +602,7 @@
   background: #fff;
   border-radius: 999px;
   white-space: nowrap;
-  box-shadow: 0 4px 10px -4px rgba(16, 24, 40, 0.35);
+  box-shadow: 0 4px 10px -4px rgba(0, 0, 0, 0.35);
 }
 
 .pd-page .pd-estado::before {
@@ -636,7 +635,7 @@
   font-size: 0.78rem;
   font-weight: 700;
   color: #fff;
-  background: rgba(16, 24, 40, 0.78);
+  background: rgba(0, 0, 0, 0.78);
   border-radius: 999px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -698,7 +697,7 @@
 }
 
 .pd-page .pd-qty strong {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--fuente);
   font-size: 2.6rem;
   font-weight: 700;
   line-height: 0.9;
@@ -728,7 +727,7 @@
 .pd-page .pd-gauge {
   position: relative;
   height: 7px;
-  background: rgba(16, 24, 40, 0.08);
+  background: rgba(0, 0, 0, 0.08);
   border-radius: 999px;
 }
 
@@ -816,7 +815,7 @@
 
   .pd-page .pd-stepper .pd-hist-btn:hover {
     color: var(--ink);
-    background: rgba(16, 24, 40, 0.04);
+    background: rgba(0, 0, 0, 0.04);
   }
 }
 
@@ -831,7 +830,7 @@
 /* ---------- Esqueleto de carga ---------- */
 
 .pd-page .pd-sk {
-  background: linear-gradient(100deg, #e9ecf2 30%, #f6f7fa 50%, #e9ecf2 70%);
+  background: linear-gradient(100deg, #ececf0 30%, #f7f7f9 50%, #ececf0 70%);
   background-size: 200% 100%;
   animation: pd-shimmer 1.3s linear infinite;
 }
@@ -924,7 +923,7 @@
   flex: none;
   width: 16px;
   height: 16px;
-  border: 2.5px solid rgba(47, 91, 255, 0.25);
+  border: 2.5px solid rgba(0, 113, 227, 0.25);
   border-top-color: var(--blue);
   border-radius: 50%;
   animation: pd-spin 0.8s linear infinite;
@@ -990,7 +989,7 @@
   z-index: 50;
   display: flex;
   justify-content: flex-end;
-  background: rgba(16, 24, 40, 0.5);
+  background: rgba(0, 0, 0, 0.5);
   backdrop-filter: blur(4px);
   animation: pd-fade 0.2s ease-out;
 }
@@ -1006,7 +1005,7 @@
   width: min(560px, 100%);
   height: 100%;
   background: var(--surface);
-  box-shadow: -30px 0 60px -24px rgba(16, 24, 40, 0.5);
+  box-shadow: -30px 0 60px -24px rgba(0, 0, 0, 0.5);
   animation: pd-slide 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -1059,7 +1058,7 @@
 
 .pd-page .pd-x:hover {
   color: var(--ink);
-  background: #e6e9ef;
+  background: var(--ap-track);
 }
 
 .pd-page .pd-panel-body {
@@ -1096,7 +1095,7 @@
   min-height: 180px;
   margin-bottom: 22px;
   background: var(--field);
-  border: 2px dashed #c3cadb;
+  border: 2px dashed #c7c7cc;
   border-radius: 20px;
   cursor: pointer;
   overflow: hidden;
@@ -1111,7 +1110,7 @@
 .pd-page .pd-drop.has-img {
   border-style: solid;
   border-color: var(--line);
-  background: #e9ecf2;
+  background: #ececf0;
 }
 
 .pd-page .pd-drop img {
@@ -1152,7 +1151,7 @@
   font-size: 0.8rem;
   font-weight: 700;
   color: #fff;
-  background: rgba(16, 24, 40, 0.82);
+  background: rgba(0, 0, 0, 0.82);
   border-radius: 999px;
 }
 
@@ -1231,7 +1230,7 @@
 
 .pd-page .pd-field input::placeholder,
 .pd-page .pd-field textarea::placeholder {
-  color: #98a2b3;
+  color: #8e8e93;
 }
 
 .pd-page .pd-field input:focus,
@@ -1298,13 +1297,13 @@
 
 .pd-page .pd-numstep button:active {
   transform: scale(0.95);
-  background: #e6e9ef;
+  background: var(--ap-track);
 }
 
 .pd-page .pd-field .pd-numstep input {
   height: 52px;
   padding: 0 8px;
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--fuente);
   font-size: 1.9rem;
   font-weight: 700;
   text-align: center;
@@ -1363,7 +1362,7 @@
 }
 
 .pd-page .pd-total strong {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--fuente);
   font-size: 1.9rem;
   font-weight: 700;
   line-height: 1;
@@ -1460,7 +1459,7 @@
 }
 
 .pd-page .pd-mov-nums b {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: var(--fuente);
   font-size: 1.5rem;
   font-weight: 700;
   line-height: 1;
@@ -1489,7 +1488,7 @@
   max-height: calc(100dvh - 40px);
   background: var(--surface);
   border-radius: 24px;
-  box-shadow: 0 30px 60px -20px rgba(16, 24, 40, 0.5);
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.5);
   animation: pd-drop 0.2s ease-out;
 }
 

@@ -1,0 +1,741 @@
+/* Acabado común de todas las pantallas (se importa al final, en main.jsx).
+   Prefijos: cb = combustible, vh = vehículos, pd = productos, tr = trabajadores,
+   dash = panel, pm = permisos. Colores y letras salen de index.css.
+   ":root" delante sube la prioridad sobre las reglas propias de cada pantalla. */
+
+/* ---------- Títulos ---------- */
+
+:root :is(.cb-page .cb-title, .vh-top h1, .pd-top h1, .tr-header h1, .pm-top h1) {
+  font-family: var(--fuente);
+  font-size: clamp(1.9rem, 4vw, 2.75rem);
+  font-weight: 700;
+  letter-spacing: -0.028em;
+  line-height: 1.08;
+}
+
+:root .dash-title {
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  color: var(--ap-ink);
+}
+
+:root
+  :is(
+    .cb-panel-head,
+    .cb-dialog-head,
+    .vh-panel-head,
+    .vh-dialog-head,
+    .pd-panel-head,
+    .pd-dialog-head,
+    .tr-modal-head,
+    .tr-form
+  )
+  h2 {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* Números: ancho fijo para que no "bailen" al actualizarse */
+:root
+  :is(
+    .cb-kpi strong,
+    .vh-kpi strong,
+    .pd-kpi strong,
+    .cb-peso strong,
+    .cb-total strong,
+    .cb-readout strong,
+    .cb-mini-stats strong,
+    .cb-bars strong,
+    .cb-legend,
+    .cb-table,
+    .pd-qty strong,
+    .pd-total strong,
+    .pd-price,
+    .pd-mov-nums b,
+    .tr-days strong,
+    .tr-bar b,
+    .tr-quin-stats dd,
+    .dash-stat-num
+  ) {
+  font-variant-numeric: tabular-nums;
+}
+
+:root .cb-kpi strong,
+:root .vh-page .vh-kpi strong,
+:root .pd-page .pd-kpi strong {
+  font-size: clamp(1.35rem, 2.7vw, 2.1rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+:root .cb-peso strong {
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+:root .pd-page .pd-qty strong {
+  font-size: 1.9rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+:root .cb-total strong,
+:root .pd-page .pd-total strong,
+:root .pd-page .pd-mov-nums b {
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+:root .tr-page .tr-days strong {
+  font-size: 1.6rem;
+  font-weight: 600;
+}
+
+/* ---------- Botones ---------- */
+
+:root :is(.cb-btn, .vh-page .vh-btn, .pd-page .pd-btn, .pm-btn) {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  border-radius: 999px;
+  transition: background 0.2s, color 0.2s, box-shadow 0.2s, transform 0.25s var(--ap-spring);
+}
+
+:root
+  :is(
+    .cb-btn-primary,
+    .vh-page .vh-btn-primary,
+    .pd-page .pd-btn-primary,
+    .tr-page .tr-submit,
+    .pm-btn:not(.pm-btn-ghost, .pm-btn-danger)
+  ) {
+  color: #fff;
+  background: var(--ap-blue);
+  box-shadow: none;
+}
+
+:root
+  :is(
+    .cb-btn-primary,
+    .vh-page .vh-btn-primary,
+    .pd-page .pd-btn-primary,
+    .tr-page .tr-submit,
+    .pm-btn:not(.pm-btn-ghost, .pm-btn-danger)
+  ):hover:not(:disabled) {
+  background: var(--ap-blue-dark);
+}
+
+:root :is(.cb-btn-soft, .cb-btn-soft:hover) {
+  box-shadow: none;
+}
+
+:root :is(.cb-btn-ghost, .vh-page .vh-btn-ghost, .pd-page .pd-btn-ghost) {
+  background: var(--ap-track);
+  box-shadow: none;
+}
+
+:root :is(.cb-btn-ghost, .vh-page .vh-btn-ghost, .pd-page .pd-btn-ghost):hover:not(:disabled) {
+  background: #dedee3;
+}
+
+:root .tr-page :is(.tr-submit, .tr-btn-ghost, .tr-tools-add button) {
+  border-radius: 999px;
+  transition: background 0.2s, transform 0.25s var(--ap-spring);
+}
+
+/* La respuesta empieza al presionar, no al soltar */
+:root
+  :is(.cb-page, .vh-page, .pd-page, .tr-page, .pm-page, .dash-topbar)
+  button:active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: 0.08s;
+}
+
+:root :is(.cb-page, .vh-page, .pd-page, .tr-page, .pm-page, .dash-page) button:focus-visible {
+  outline: 3px solid rgba(0, 113, 227, 0.45);
+  outline-offset: 2px;
+}
+
+/* ---------- Pestañas y selectores ---------- */
+
+:root :is(.cb-tabs, .cb-seg, .vh-page .vh-seg, .pd-page .pd-seg, .tr-page .tr-seg) {
+  background: var(--ap-track);
+  border-radius: 999px;
+}
+
+:root :is(.cb-tab, .cb-seg button, .vh-page .vh-seg button, .pd-page .pd-seg button, .tr-page .tr-seg button) {
+  font-weight: 500;
+  border-radius: 999px;
+  transition: background 0.25s, color 0.2s, box-shadow 0.25s, transform 0.25s var(--ap-spring);
+}
+
+:root
+  :is(
+    .cb-tab,
+    .cb-seg button,
+    .vh-page .vh-seg button,
+    .pd-page .pd-seg button,
+    .tr-page .tr-seg button
+  ).is-active {
+  font-weight: 600;
+  color: var(--ap-ink);
+  background: #fff;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.05), 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+
+:root .cb-tab {
+  white-space: nowrap;
+}
+
+:root .cb-tab.is-active em {
+  color: var(--ap-blue);
+  background: var(--ap-blue-soft);
+}
+
+/* ---------- Tarjetas ---------- */
+
+:root
+  :is(
+    .cb-kpi,
+    .cb-card,
+    .cb-chart-card,
+    .vh-page .vh-kpi,
+    .vh-page .vh-card,
+    .pd-page .pd-kpi,
+    .pd-page .pd-card,
+    .tr-page .tr-card,
+    .tr-page .tr-form,
+    .pm-card,
+    .dash-card
+  ) {
+  border-color: transparent;
+  box-shadow: var(--ap-shadow);
+}
+
+:root :is(.cb-kpi, .vh-page .vh-kpi, .pd-page .pd-kpi) {
+  transition: box-shadow 0.25s, transform 0.3s var(--ap-spring);
+}
+
+:root :is(button.cb-kpi, .vh-page .vh-kpi, .pd-page .pd-kpi, .pd-page .pd-card, .tr-page .tr-card):hover {
+  border-color: transparent;
+  box-shadow: var(--ap-shadow-up);
+}
+
+:root :is(.cb-kpi, .vh-page .vh-kpi, .pd-page .pd-kpi).is-active {
+  border-color: var(--ap-blue);
+}
+
+:root :is(.cb-kpi-label, .vh-page .vh-kpi-label, .pd-page .pd-kpi-label) {
+  font-weight: 500;
+}
+
+/* Placa: sigue pareciendo una placa real, con menos peso */
+:root :is(.cb-plate, .vh-page .vh-plate) {
+  font-size: 1.65rem;
+  border-width: 2px;
+  background: linear-gradient(180deg, #fff, #f1f1f4);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+:root :is(.cb-plate-mini, .vh-page .vh-plate-mini) {
+  font-size: 1rem;
+  border-width: 1.5px;
+  box-shadow: none;
+}
+
+:root .vh-page .vh-plate-lg {
+  font-size: 2.6rem;
+}
+
+:root :is(.cb-chip-plate, .vh-page .vh-chip-plate) {
+  font-family: var(--fuente-placa);
+  border-width: 1.5px;
+  background: #fff;
+}
+
+:root :is(.cb-chip-plate, .vh-page .vh-chip-plate).is-active {
+  color: #fff;
+  background: var(--ap-blue);
+  border-color: var(--ap-blue);
+  box-shadow: none;
+}
+
+:root :is(.cb-peso .is-total, .cb-total) {
+  color: var(--ap-ink);
+  background: var(--ap-blue-soft);
+}
+
+:root :is(.cb-peso .is-total small, .cb-total span) {
+  color: var(--ap-muted);
+}
+
+:root :is(.cb-peso .is-total strong, .cb-total strong) {
+  color: var(--ap-blue-dark);
+}
+
+:root .tr-page .tr-days {
+  color: var(--ap-ink);
+  background: var(--ap-fill);
+}
+
+:root .tr-page .tr-days span {
+  color: var(--ap-muted);
+}
+
+:root .tr-page .tr-days .tr-spinner {
+  border-color: rgba(0, 0, 0, 0.12);
+  border-top-color: var(--ap-blue);
+}
+
+:root .tr-page .tr-total {
+  color: var(--ap-ink);
+  background: var(--ap-surface);
+  box-shadow: var(--ap-shadow);
+}
+
+:root .tr-page .tr-total span {
+  color: var(--ap-muted);
+}
+
+:root .tr-page .tr-avatar {
+  font-weight: 600;
+  border-radius: 50%;
+}
+
+:root .tr-page .tr-header p {
+  text-transform: none;
+}
+
+:root .tr-page .tr-header p::first-letter {
+  text-transform: uppercase;
+}
+
+:root :is(.cb-empty, .vh-page .vh-empty, .pd-page .pd-empty, .tr-page .tr-empty) {
+  border: 0;
+  box-shadow: var(--ap-shadow);
+}
+
+/* ---------- Campos ---------- */
+
+:root :is(.cb-search, .cb-datefield, .vh-page .vh-search, .pd-page .pd-search, .tr-page .tr-search) {
+  border-color: transparent;
+  box-shadow: var(--ap-shadow);
+  transition: box-shadow 0.2s;
+}
+
+:root
+  :is(
+    .cb-search,
+    .cb-datefield,
+    .vh-page .vh-search,
+    .pd-page .pd-search,
+    .tr-page .tr-search
+  ):focus-within {
+  box-shadow: 0 0 0 1.5px var(--ap-blue), 0 0 0 5px var(--ap-blue-soft);
+}
+
+/* El anillo ya lo dibuja la caja */
+:root :is(.cb-search, .cb-datefield, .vh-search, .pd-search, .tr-search) input:focus-visible {
+  outline: none;
+}
+
+/* Interruptores: verde = encendido, como en el teléfono */
+:root :is(.cb-switch, .vh-page .vh-switch, .pm-switch) {
+  background: #d8d8dd;
+  transition: background 0.25s;
+}
+
+:root :is(.cb-switch, .vh-page .vh-switch, .pm-switch).is-on {
+  background: var(--ap-ok-bar);
+}
+
+:root :is(.cb-switch, .vh-page .vh-switch, .pm-switch) span {
+  transition: transform 0.35s var(--ap-spring);
+}
+
+/* ---------- Ventanas y paneles ---------- */
+
+:root :is(.cb-overlay, .vh-page .vh-overlay, .pd-page .pd-overlay, .tr-page .tr-overlay) {
+  background: rgba(0, 0, 0, 0.32);
+  -webkit-backdrop-filter: blur(8px) saturate(140%);
+  backdrop-filter: blur(8px) saturate(140%);
+}
+
+:root :is(.cb-panel, .vh-page .vh-panel, .pd-page .pd-panel) {
+  animation-duration: 0.42s;
+  animation-timing-function: var(--ap-spring);
+}
+
+:root :is(.cb-x, .vh-page .vh-x, .pd-page .pd-x, .tr-page .tr-modal-x) {
+  border-radius: 50%;
+}
+
+/* ---------- Panel de inicio ---------- */
+
+:root .dash-topbar {
+  background: rgba(245, 245, 247, 0.72);
+  border-bottom-color: rgba(0, 0, 0, 0.06);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+}
+
+:root :is(.dash-logout, .dash-user-chip) {
+  font-weight: 500;
+  background: rgba(0, 0, 0, 0.05);
+  border-color: transparent;
+}
+
+:root .dash-logout {
+  transition: background 0.2s, transform 0.25s var(--ap-spring);
+}
+
+:root .dash-logout:hover {
+  background: rgba(0, 0, 0, 0.09);
+  border-color: transparent;
+}
+
+:root :is(.dash-user-name, .dash-brand-text, .dash-section-label) {
+  font-weight: 600;
+}
+
+:root .dash-user-avatar {
+  font-weight: 600;
+}
+
+:root .dash-role {
+  font-weight: 600;
+  box-shadow: none;
+}
+
+:root .dash-section-label {
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+
+:root .dash-card {
+  transition: transform 0.4s var(--ap-spring), box-shadow 0.3s;
+}
+
+:root .dash-card:hover {
+  transform: translateY(-2px);
+  border-color: transparent;
+  box-shadow: var(--ap-shadow-up);
+}
+
+:root .dash-card:active {
+  transform: scale(0.985);
+  transition-duration: 0.1s;
+}
+
+:root .dash-card-title {
+  font-weight: 600;
+  letter-spacing: -0.018em;
+}
+
+:root .dash-card-icon {
+  color: #fff;
+  background: var(--tone);
+}
+
+:root .tone-fuel {
+  --tone: #e06a00;
+}
+:root .tone-car {
+  --tone: #0b8a80;
+}
+:root .tone-people {
+  --tone: #0071e3;
+}
+:root .tone-box {
+  --tone: #5e5ce6;
+}
+
+:root :is(.dash-stat-num, .dash-stat-num strong) {
+  font-weight: 600;
+}
+
+:root .dash-stat small {
+  font-weight: 500;
+}
+
+:root .dash-note {
+  font-weight: 500;
+}
+
+@media (min-width: 900px) {
+  /* 2 x 2: las etiquetas entran completas y no queda una tarjeta suelta */
+  :root .dash-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  /* En celular el monto entra completo y la etiqueta puede usar dos líneas */
+  :root .dash-stat {
+    padding: 9px 8px;
+  }
+
+  :root .dash-stat-num {
+    font-size: 1rem;
+  }
+
+  :root .dash-stat small {
+    line-height: 1.25;
+    white-space: normal;
+  }
+}
+
+/* ---------- Gráficos ---------- */
+
+:root .cb-chart-head h3 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: -0.018em;
+}
+
+:root .cb-readout {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  margin-bottom: 10px;
+  text-transform: none;
+}
+
+:root .cb-readout span::first-letter {
+  text-transform: uppercase;
+}
+
+:root .cb-readout span {
+  display: inline-block;
+}
+
+:root .cb-readout strong {
+  font-size: clamp(1.6rem, 3vw, 2.1rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.cb-plot {
+  position: relative;
+  touch-action: pan-y; /* deslizar el dedo recorre el gráfico sin bloquear el scroll */
+  cursor: crosshair;
+}
+
+.cb-plot:focus-visible {
+  outline: 3px solid rgba(0, 113, 227, 0.45);
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+
+:root .cb-grid-line {
+  stroke: rgba(0, 0, 0, 0.07);
+  stroke-dasharray: none;
+}
+
+:root .cb-axis {
+  font-family: var(--fuente);
+  font-size: 12px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  fill: var(--ap-muted);
+}
+
+:root .cb-area {
+  fill: url(#cb-degradado);
+  fill-opacity: 1;
+}
+
+:root .cb-line {
+  stroke-width: 2;
+}
+
+:root .cb-line-pred {
+  stroke: var(--ap-blue);
+  stroke-dasharray: 2 6;
+}
+
+.cb-zona-pred {
+  fill: rgba(0, 0, 0, 0.028);
+}
+
+:root .cb-guide {
+  stroke: rgba(0, 0, 0, 0.22);
+  stroke-dasharray: none;
+}
+
+:root :is(.cb-dot, .cb-dot.is-pred) {
+  fill: var(--ap-blue);
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+:root .cb-dot.is-pred {
+  fill: #fff;
+  stroke: var(--ap-blue);
+}
+
+:root .cb-bars {
+  gap: 14px;
+}
+
+:root .cb-bars li {
+  border-radius: 10px;
+}
+
+:root .cb-bars strong {
+  font-weight: 600;
+}
+
+:root .cb-bar-track {
+  height: 12px;
+  background: transparent;
+}
+
+:root .cb-bar-fill {
+  border-radius: 0 4px 4px 0;
+  animation-timing-function: var(--ap-spring);
+}
+
+:root .cb-bar-fill.is-best {
+  background: #1f9d45;
+}
+
+.cb-mejor {
+  display: block;
+  font-size: 0.7rem;
+  font-style: normal;
+  font-weight: 500;
+  color: var(--ap-ok);
+}
+
+:root .cb-donut {
+  width: 190px;
+  height: 190px;
+}
+
+.cb-donut circle[data-parte] {
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.cb-donut circle.is-off {
+  opacity: 0.28;
+}
+
+:root .cb-donut-num {
+  font-size: 5px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+:root .cb-donut-sub {
+  font-size: 2.5px;
+  font-weight: 500;
+}
+
+:root .cb-legend li {
+  padding: 7px 8px;
+  border-radius: 10px;
+  transition: background 0.2s;
+}
+
+:root .cb-legend li.is-on {
+  background: var(--ap-fill);
+}
+
+:root :is(.cb-legend span, .cb-legend em) {
+  font-weight: 500;
+}
+
+:root .cb-legend strong {
+  font-weight: 600;
+}
+
+:root .cb-table th {
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+:root .cb-table td {
+  font-weight: 500;
+}
+
+:root :is(.cb-mini-stats strong) {
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+:root .cb-status {
+  font-weight: 500;
+  box-shadow: var(--ap-shadow);
+}
+
+/* Quincenas de choferes */
+:root .tr-page .tr-bars {
+  scrollbar-width: thin;
+  height: 172px;
+  padding-bottom: 12px; /* la barra de desplazamiento no tapa las etiquetas */
+  scrollbar-color: #d1d1d6 transparent;
+}
+
+:root .tr-page .tr-bar span {
+  width: 24px;
+  background: #a9cdf4;
+  border-radius: 4px 4px 0 0;
+}
+
+/* La última quincena es la que se está mirando */
+:root .tr-page .tr-bar:last-child span {
+  background: var(--ap-blue);
+}
+
+:root .tr-page .tr-bar b {
+  font-weight: 500;
+}
+
+/* ---------- Preferencias de accesibilidad ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  :root :is(button, .dash-card, .dash-card:hover):active,
+  :root .dash-card:hover {
+    transform: none !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root .dash-topbar {
+    background: var(--ap-bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  :root :is(.cb-overlay, .vh-page .vh-overlay, .pd-page .pd-overlay, .tr-page .tr-overlay) {
+    background: rgba(0, 0, 0, 0.55);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --ap-muted: #48484d;
+    --ap-line: #8e8e93;
+    --ap-shadow: 0 0 0 1px #6e6e73;
+  }
+}
+
+/* Ventana "Registrar quincena": las dos opciones entran en su columna */
+:root .tr-page .tr-modal-body .tr-seg button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 9px 4px;
+  font-size: 0.76rem;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}

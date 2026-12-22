@@ -68,17 +68,17 @@
 }
 
 .dash-stat.is-warn {
-  background: #fff4e5;
+  background: var(--ap-warn-soft);
 }
 .dash-stat.is-warn .dash-stat-num {
-  color: #b54708;
+  color: var(--ap-warn);
 }
 
 .dash-stat.is-bad {
-  background: #fdecea;
+  background: var(--ap-bad-soft);
 }
 .dash-stat.is-bad .dash-stat-num {
-  color: #b42318;
+  color: var(--ap-bad);
 }
 
 /* ---------- Nota ---------- */
@@ -109,13 +109,13 @@
 }
 
 .dash-note.is-ok {
-  color: #0b7a46;
+  color: var(--ap-ok);
 }
 .dash-note.is-warn {
-  color: #b54708;
+  color: var(--ap-warn);
 }
 .dash-note.is-bad {
-  color: #b42318;
+  color: var(--ap-bad);
 }
 
 /* ---------- Carga (esqueletos) y aparición ---------- */
@@ -123,7 +123,7 @@
 .dash-sk {
   display: block;
   border-radius: 8px;
-  background: linear-gradient(90deg, #e9ecf2 25%, #f4f6fa 50%, #e9ecf2 75%);
+  background: linear-gradient(90deg, #ececf0 25%, #f7f7f9 50%, #ececf0 75%);
   background-size: 200% 100%;
   animation: dash-shimmer 1.2s linear infinite;
 }

@@ -1,8 +1,9 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Navigate } from "react-router-dom";
-import { doc, onSnapshot } from "firebase/firestore";
+import { doc } from "firebase/firestore";
 import { db } from "../db/db.js";
 import { asegurarFirebase } from "../db/sesion.js";
+import { alCerrarSesion, escuchar } from "../db/escucha.js";
 
 /*
   Firestore
@@ -61,10 +62,17 @@ const suscribir = (f) => {
 
 /* ---------- Hook principal ---------- */
 
+// Último rol y permisos conocidos: al cambiar de pantalla se usan de inmediato
+let conocido = null; // { id, rol, permisos }
+alCerrarSesion(() => {
+  conocido = null;
+});
+
 export function usePermisos() {
-  const [rolReal, setRolReal] = useState(null);
-  const [permisos, setPermisos] = useState({});
-  const [cargando, setCargando] = useState(true);
+  const [previo] = useState(() => (conocido && conocido.id === leerSesion()?.id ? conocido : null));
+  const [rolReal, setRolReal] = useState(previo?.rol ?? null);
+  const [permisos, setPermisos] = useState(previo?.permisos ?? {});
+  const [cargando, setCargando] = useState(!previo);
   const viendoComoTrabajador = useSyncExternalStore(suscribir, () => vista);
 
   useEffect(() => {
@@ -87,15 +95,17 @@ export function usePermisos() {
 
       // Escucha en vivo el documento del usuario: si el admin le cambia
       // los permisos, se actualiza sin recargar.
-      stop = onSnapshot(
+      stop = escuchar(
         doc(db, "usuarios", sesion.id),
         (snap) => {
           if (!vivo) return;
           if (snap.exists()) {
             const d = snap.data();
+            conocido = { id: sesion.id, rol: d.rol ?? null, permisos: d.permisos || {} };
             setRolReal(d.rol ?? null);
             setPermisos(d.permisos || {});
           } else {
+            conocido = null;
             setRolReal(null);
             setPermisos({});
           }
@@ -103,6 +113,7 @@ export function usePermisos() {
         },
         (e) => {
           console.log("[usePermisos] onSnapshot", e);
+          conocido = null;
           if (vivo) setCargando(false);
         }
       );

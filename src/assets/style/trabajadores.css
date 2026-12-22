@@ -9,9 +9,9 @@
   --line: var(--ap-line);
   --mist: var(--ap-bg);
   --card: var(--ap-surface);
-  --accent: var(--ap-blue);
-  --accent-dark: var(--ap-blue-dark);
-  --blue: var(--ap-blue);
+  --accent: var(--ap-acento);
+  --accent-dark: var(--ap-acento-dark);
+  --blue: var(--ap-acento);
   --worker: var(--ap-ok);
   --ok: var(--ap-ok);
   --warn: var(--ap-warn);
@@ -207,7 +207,7 @@
 .tr-page .tr-money:focus-within {
   background: #fff;
   border-color: var(--accent);
-  box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.12);
+  box-shadow: 0 0 0 4px rgba(169, 121, 63, 0.12);
 }
 
 .tr-page .tr-money {
@@ -336,7 +336,7 @@
   font-size: 0.82rem;
   font-weight: 500;
   color: var(--accent);
-  background: rgba(0, 113, 227, 0.08);
+  background: rgba(169, 121, 63, 0.08);
   border-radius: 999px;
 }
 
@@ -352,7 +352,7 @@
 }
 
 .tr-page .tr-chip button:hover {
-  background: rgba(0, 113, 227, 0.15);
+  background: rgba(169, 121, 63, 0.15);
 }
 
 /* ---------- Campo "agregar herramienta" (formulario y tarjeta) ---------- */
@@ -380,7 +380,7 @@
 .tr-page .tr-tools-add input:focus {
   background: #fff;
   border-color: var(--accent);
-  box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.12);
+  box-shadow: 0 0 0 4px rgba(169, 121, 63, 0.12);
 }
 
 .tr-page .tr-tools-add button {
@@ -415,7 +415,7 @@
 
 .tr-page .tr-search:focus-within {
   border-color: var(--accent);
-  box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.12);
+  box-shadow: 0 0 0 4px rgba(169, 121, 63, 0.12);
 }
 
 .tr-page .tr-search input {
@@ -610,7 +610,7 @@
 
 .tr-page .tr-edit:hover:not(:disabled) {
   color: var(--accent);
-  background: rgba(0, 113, 227, 0.08);
+  background: rgba(169, 121, 63, 0.08);
 }
 .tr-page .tr-empty {
   padding: 48px 24px;
@@ -793,14 +793,14 @@
   font-weight: 600;
   color: var(--accent);
   background: #fff;
-  border: 1.5px solid rgba(0, 113, 227, 0.25);
+  border: 1.5px solid rgba(169, 121, 63, 0.25);
   border-radius: 9px;
   white-space: nowrap;
   transition: background 0.15s, border-color 0.15s;
 }
 
 .tr-page .tr-tool-btn:hover:not(:disabled) {
-  background: rgba(0, 113, 227, 0.07);
+  background: rgba(169, 121, 63, 0.07);
   border-color: var(--accent);
 }
 
@@ -978,8 +978,8 @@
 }
 
 .tr-page .tr-hist li.is-current {
-  background: rgba(0, 113, 227, 0.09);
-  box-shadow: inset 0 0 0 1.5px rgba(0, 113, 227, 0.35);
+  background: rgba(169, 121, 63, 0.09);
+  box-shadow: inset 0 0 0 1.5px rgba(169, 121, 63, 0.35);
 }
 
 .tr-page .tr-hist-pick {

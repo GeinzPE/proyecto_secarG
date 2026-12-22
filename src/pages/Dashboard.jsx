@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { collection, doc, getDoc, onSnapshot } from "firebase/firestore";
+import { collection, doc, getDoc } from "firebase/firestore";
 import { db } from "../db/db.js";
 import { asegurarFirebase, cerrarTodo } from "../db/sesion.js";
+import { alCerrarSesion, escuchar } from "../db/escucha.js";
 import { BannerVista, usePermisos } from "../hooks/usePermisos.jsx";
 import "../assets/style/dashboard.css";
 import "../assets/style/dashboard-vista.css";
@@ -372,40 +373,47 @@ const CALCULAR = {
   productos: vistaProductos,
 };
 
+/* ---------- Memoria del panel ---------- */
+// Al volver de otra pantalla el panel se muestra tal como estaba, sin recargar
+
+let recuerdo = { id: null, perfil: null, datos: {} };
+alCerrarSesion(() => {
+  recuerdo = { id: null, perfil: null, datos: {} };
+});
+
 /* ---------- Pantalla ---------- */
 
 function Dashboard() {
   const navigate = useNavigate();
-  const [user, setUser] = useState(null);
-  const [perfil, setPerfil] = useState(null);
-  const [cargandoPerfil, setCargandoPerfil] = useState(true);
+  const [user] = useState(leerSesion);
+  const [previo] = useState(() => (user && recuerdo.id === user.id ? recuerdo : null));
+  // El nombre y el rol ya vienen en la sesión; Firestore solo los pone al día
+  const [perfil, setPerfil] = useState(previo?.perfil || user);
 
   // datos[clave]: undefined = cargando · null = error · array = listo
-  const [datos, setDatos] = useState({});
+  const [datos, setDatos] = useState(previo?.datos || {});
 
   // esAdmin del hook se renombra para no chocar con la función esAdmin de arriba
   const { puede, esAdmin: soyAdmin } = usePermisos();
 
   useEffect(() => {
     let vivo = true;
-    const sesion = leerSesion();
 
-    if (!sesion) {
+    if (!user) {
       navigate("/", { replace: true }); // sin sesión, vuelve al login
       return;
     }
 
-    setUser(sesion);
-    buscarPerfil(sesion).then((p) => {
-      if (!vivo) return;
-      setPerfil(p);
-      setCargandoPerfil(false);
-    });
+    buscarPerfil(user).then((p) => vivo && setPerfil(p));
 
     return () => {
       vivo = false;
     };
-  }, [navigate]);
+  }, [navigate, user]);
+
+  useEffect(() => {
+    if (user) recuerdo = { id: user.id, perfil, datos };
+  }, [user, perfil, datos]);
 
   const cerrarSesion = async () => {
     await cerrarTodo(); // borra "sesion" y cierra la sesión anónima de Firebase
@@ -413,7 +421,7 @@ function Dashboard() {
   };
 
   const nombre = perfil?.nombre || user?.nombre || user?.usuario || "";
-  const primerNombre = cargandoPerfil ? "" : nombre.split(" ")[0];
+  const primerNombre = nombre.split(" ")[0];
   const rol = nombreDeRol(perfil?.rol);
   const admin = esAdmin(perfil?.rol);
 
@@ -449,7 +457,7 @@ function Dashboard() {
 
       fuentes.forEach((col, clave) => {
         apagar.push(
-          onSnapshot(
+          escuchar(
             collection(db, col),
             (snap) => {
               if (!vivo) return;
@@ -501,15 +509,11 @@ function Dashboard() {
         </div>
 
         <div className="dash-user">
-          {cargandoPerfil ? (
-            <span className="dash-user-chip is-loading" aria-label="Cargando usuario" />
-          ) : (
-            nombre && (
-              <span className="dash-user-chip" title={nombre}>
-                <span className="dash-user-avatar">{iniciales(nombre)}</span>
-                <span className="dash-user-name">{nombre}</span>
-              </span>
-            )
+          {nombre && (
+            <span className="dash-user-chip" title={nombre}>
+              <span className="dash-user-avatar">{iniciales(nombre)}</span>
+              <span className="dash-user-name">{nombre}</span>
+            </span>
           )}
 
           <BotonActualizar className="dash-logout" />
@@ -550,9 +554,7 @@ function Dashboard() {
           </h1>
 
           <div className="dash-role-row">
-            {cargandoPerfil ? (
-              <span className="dash-role is-loading" aria-label="Cargando rol" />
-            ) : rol ? (
+            {rol ? (
               <span className={`dash-role ${admin ? "is-admin" : "is-worker"}`}>
                 {admin ? <IconEscudo size={16} /> : <IconUsuario size={16} />}
                 {rol}

@@ -113,7 +113,7 @@
     .pm-btn:not(.pm-btn-ghost, .pm-btn-danger)
   ) {
   color: #fff;
-  background: var(--ap-blue);
+  background: var(--ap-acento);
   box-shadow: none;
 }
 
@@ -125,7 +125,7 @@
     .tr-page .tr-submit,
     .pm-btn:not(.pm-btn-ghost, .pm-btn-danger)
   ):hover:not(:disabled) {
-  background: var(--ap-blue-dark);
+  background: var(--ap-acento-dark);
 }
 
 :root :is(.cb-btn-soft, .cb-btn-soft:hover) {
@@ -138,7 +138,7 @@
 }
 
 :root :is(.cb-btn-ghost, .vh-page .vh-btn-ghost, .pd-page .pd-btn-ghost):hover:not(:disabled) {
-  background: #dedee3;
+  background: #dcd7cb;
 }
 
 :root .tr-page :is(.tr-submit, .tr-btn-ghost, .tr-tools-add button) {
@@ -155,7 +155,7 @@
 }
 
 :root :is(.cb-page, .vh-page, .pd-page, .tr-page, .pm-page, .dash-page) button:focus-visible {
-  outline: 3px solid rgba(0, 113, 227, 0.45);
+  outline: 3px solid rgba(169, 121, 63, 0.45);
   outline-offset: 2px;
 }
 
@@ -191,8 +191,8 @@
 }
 
 :root .cb-tab.is-active em {
-  color: var(--ap-blue);
-  background: var(--ap-blue-soft);
+  color: var(--ap-acento);
+  background: var(--ap-acento-soft);
 }
 
 /* ---------- Tarjetas ---------- */
@@ -225,7 +225,7 @@
 }
 
 :root :is(.cb-kpi, .vh-page .vh-kpi, .pd-page .pd-kpi).is-active {
-  border-color: var(--ap-blue);
+  border-color: var(--ap-acento);
 }
 
 :root :is(.cb-kpi-label, .vh-page .vh-kpi-label, .pd-page .pd-kpi-label) {
@@ -258,14 +258,14 @@
 
 :root :is(.cb-chip-plate, .vh-page .vh-chip-plate).is-active {
   color: #fff;
-  background: var(--ap-blue);
-  border-color: var(--ap-blue);
+  background: var(--ap-acento);
+  border-color: var(--ap-acento);
   box-shadow: none;
 }
 
 :root :is(.cb-peso .is-total, .cb-total) {
   color: var(--ap-ink);
-  background: var(--ap-blue-soft);
+  background: var(--ap-acento-soft);
 }
 
 :root :is(.cb-peso .is-total small, .cb-total span) {
@@ -273,7 +273,7 @@
 }
 
 :root :is(.cb-peso .is-total strong, .cb-total strong) {
-  color: var(--ap-blue-dark);
+  color: var(--ap-acento-dark);
 }
 
 :root .tr-page .tr-days {
@@ -287,7 +287,7 @@
 
 :root .tr-page .tr-days .tr-spinner {
   border-color: rgba(0, 0, 0, 0.12);
-  border-top-color: var(--ap-blue);
+  border-top-color: var(--ap-acento);
 }
 
 :root .tr-page .tr-total {
@@ -334,7 +334,7 @@
     .pd-page .pd-search,
     .tr-page .tr-search
   ):focus-within {
-  box-shadow: 0 0 0 1.5px var(--ap-blue), 0 0 0 5px var(--ap-blue-soft);
+  box-shadow: 0 0 0 1.5px var(--ap-acento), 0 0 0 5px var(--ap-acento-soft);
 }
 
 /* El anillo ya lo dibuja la caja */
@@ -376,7 +376,7 @@
 /* ---------- Panel de inicio ---------- */
 
 :root .dash-topbar {
-  background: rgba(245, 245, 247, 0.72);
+  background: rgba(14, 15, 20, 0.86);
   border-bottom-color: rgba(0, 0, 0, 0.06);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
@@ -526,7 +526,7 @@
 }
 
 .cb-plot:focus-visible {
-  outline: 3px solid rgba(0, 113, 227, 0.45);
+  outline: 3px solid rgba(169, 121, 63, 0.45);
   outline-offset: 4px;
   border-radius: 12px;
 }
@@ -545,7 +545,7 @@
 }
 
 :root .cb-area {
-  fill: url(#cb-degradado);
+  color: var(--ap-acento);
   fill-opacity: 1;
 }
 
@@ -554,7 +554,7 @@
 }
 
 :root .cb-line-pred {
-  stroke: var(--ap-blue);
+  stroke: var(--ap-acento);
   stroke-dasharray: 2 6;
 }
 
@@ -568,14 +568,14 @@
 }
 
 :root :is(.cb-dot, .cb-dot.is-pred) {
-  fill: var(--ap-blue);
+  fill: var(--ap-acento);
   stroke: #fff;
   stroke-width: 2;
 }
 
 :root .cb-dot.is-pred {
   fill: #fff;
-  stroke: var(--ap-blue);
+  stroke: var(--ap-acento);
 }
 
 :root .cb-bars {
@@ -686,17 +686,293 @@
 
 :root .tr-page .tr-bar span {
   width: 24px;
-  background: #a9cdf4;
+  background: #dcc9a8;
   border-radius: 4px 4px 0 0;
 }
 
 /* La última quincena es la que se está mirando */
 :root .tr-page .tr-bar:last-child span {
-  background: var(--ap-blue);
+  background: var(--ap-acento);
 }
 
 :root .tr-page .tr-bar b {
   font-weight: 500;
+}
+
+/* ---------- Identidad Secar G: negro y dorado ---------- */
+
+/* Cabecera oscura en todas las pantallas */
+:root :is(.cb-page .cb-top, .vh-page .vh-top, .pd-page .pd-top, .tr-page .tr-header, .pm-page .pm-top, .dash-hero) {
+  padding: 30px 34px 32px;
+  color: #fff;
+  background: var(--ap-noche);
+  border-radius: 28px;
+  box-shadow: inset 0 0 0 1px rgba(227, 185, 100, 0.2), 0 24px 48px -28px rgba(11, 12, 16, 0.7);
+}
+
+:root .tr-page .tr-header {
+  align-items: center;
+}
+
+:root .dash-hero {
+  padding: 40px 38px;
+}
+
+:root :is(.cb-page .cb-title, .vh-top h1, .pd-top h1, .tr-header h1, .pm-top h1, .dash-title) {
+  color: #fff;
+}
+
+:root :is(.cb-page .cb-sub, .vh-page .vh-top p, .pd-page .pd-top p, .tr-page .tr-header p, .pm-page .pm-top p, .dash-role-note) {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+:root .dash-eyebrow {
+  color: var(--ap-oro);
+}
+
+:root :is(.cb-page .cb-back, .vh-page .vh-back, .pd-page .pd-back, .tr-page .tr-back, .pm-page .pm-back) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  margin: 0 0 16px;
+  padding: 0 14px 0 10px;
+  font: 600 0.84rem/1 var(--fuente);
+  color: rgba(255, 255, 255, 0.86);
+  background: rgba(255, 255, 255, 0.1);
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.25s var(--ap-spring);
+}
+
+:root :is(.cb-page .cb-back, .vh-page .vh-back, .pd-page .pd-back, .tr-page .tr-back, .pm-page .pm-back):hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+/* La acción principal de la cabecera va en dorado */
+:root :is(.cb-page .cb-top .cb-btn-primary, .vh-page .vh-top .vh-btn-primary, .pd-page .pd-top .pd-btn-primary, .pm-page .pm-top .pm-btn),
+:root :is(.cb-page .cb-top .cb-btn-primary, .vh-page .vh-top .vh-btn-primary, .pd-page .pd-top .pd-btn-primary, .pm-page .pm-top .pm-btn):hover:not(:disabled) {
+  color: #1a1408;
+  background: linear-gradient(180deg, #f2d08a, #d9a94e);
+}
+
+:root :is(.cb-page .cb-top, .vh-page .vh-top, .pd-page .pd-top) :is(.cb-btn-soft, .vh-btn-ghost, .pd-btn-ghost),
+:root :is(.cb-page .cb-top, .vh-page .vh-top, .pd-page .pd-top) :is(.cb-btn-soft, .vh-btn-ghost, .pd-btn-ghost):hover:not(:disabled) {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+:root .tr-page .tr-header .tr-total {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(227, 185, 100, 0.35);
+}
+
+:root .tr-page .tr-header .tr-total strong {
+  color: var(--ap-oro);
+}
+
+:root .tr-page .tr-header .tr-total span {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* Barra superior del panel */
+:root .dash-topbar {
+  border-bottom-color: rgba(227, 185, 100, 0.18);
+}
+
+:root .dash-brand-text {
+  color: #fff;
+}
+
+:root .dash-mark,
+:root .dash-user-avatar {
+  color: #1a1408;
+  background: linear-gradient(160deg, #f2d08a, #c18f3c);
+}
+
+:root :is(.dash-logout, .dash-user-chip) {
+  color: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+:root .dash-logout:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+:root :is(.dash-role.is-admin, .dash-role.is-worker) {
+  color: var(--ap-oro);
+  background: rgba(227, 185, 100, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(227, 185, 100, 0.35);
+}
+
+/* Accesos del panel: cada módulo con su color */
+:root .dash-card {
+  padding: 24px;
+  overflow: hidden;
+  border-radius: 26px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tone) 13%, #fff), #fff 62%);
+}
+
+:root .dash-card-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 19px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--tone) 78%, #fff), var(--tone));
+  box-shadow: 0 10px 20px -10px var(--tone);
+}
+
+:root .dash-card-title {
+  font-size: 1.3rem;
+}
+
+:root .dash-stat-num strong {
+  font-size: 1.45rem;
+  letter-spacing: -0.03em;
+}
+
+:root .dash-preview {
+  border-top-color: rgba(0, 0, 0, 0.06);
+}
+
+/* Resúmenes: el elegido se llena de negro */
+:root :is(.cb-kpi, .vh-page .vh-kpi, .pd-page .pd-kpi) {
+  border-radius: 22px;
+}
+
+:root :is(.cb-kpi, .vh-page .vh-kpi, .pd-page .pd-kpi).is-active {
+  color: #fff;
+  background: var(--ap-noche);
+  border-color: transparent;
+}
+
+:root :is(.cb-kpi, .vh-page .vh-kpi, .pd-page .pd-kpi).is-active strong {
+  color: var(--ap-oro);
+}
+
+:root :is(.cb-kpi, .vh-page .vh-kpi, .pd-page .pd-kpi).is-active :is(.cb-kpi-label, .vh-kpi-label, .pd-kpi-label) {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+:root .cb-tab.is-active {
+  color: #fff;
+  background: #15161b;
+}
+
+:root .cb-tab.is-active em {
+  color: var(--ap-oro);
+  background: rgba(227, 185, 100, 0.18);
+}
+
+/* Gráfico principal sobre fondo oscuro */
+:root .cb-chart-card {
+  border-radius: 24px;
+}
+
+:root .cb-oscura {
+  color: #fff;
+  background: var(--ap-noche);
+}
+
+:root .cb-oscura :is(h3, .cb-readout strong) {
+  color: #fff;
+}
+
+:root .cb-oscura :is(.cb-chart-head p, .cb-readout span, .cb-muted) {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+:root .cb-oscura .cb-seg {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+:root .cb-oscura .cb-seg button {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+:root .cb-oscura .cb-seg button.is-active {
+  color: #1a1408;
+  background: var(--ap-oro);
+}
+
+:root .cb-oscura .cb-grid-line {
+  stroke: rgba(255, 255, 255, 0.1);
+}
+
+:root .cb-oscura .cb-axis {
+  fill: rgba(255, 255, 255, 0.62);
+}
+
+:root .cb-oscura .cb-area {
+  color: var(--ap-oro);
+}
+
+:root .cb-oscura .cb-line {
+  stroke: var(--ap-oro);
+  stroke-width: 2.5;
+}
+
+:root .cb-oscura .cb-dot {
+  fill: var(--ap-oro);
+  stroke: #15161b;
+}
+
+:root .cb-oscura .cb-guide {
+  stroke: rgba(255, 255, 255, 0.4);
+}
+
+/* El degradado toma el color del dibujo, no del trazo */
+:root .cb-plot svg {
+  color: var(--ap-acento);
+}
+
+:root .cb-oscura .cb-plot svg {
+  color: var(--ap-oro);
+}
+
+:root .cb-page .cb-top h1.cb-title {
+  color: #fff;
+  background: none;
+  -webkit-text-fill-color: currentColor;
+}
+
+:root .cb-page .cb-tabs .cb-tab.is-active {
+  color: #fff;
+  background: #15161b;
+}
+
+:root .pm-page .pm-top .pm-btn {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* El punto negro de "Total" se ve también sobre fondo negro */
+:root :is(.cb-kpi, .vh-page .vh-kpi, .pd-page .pd-kpi).is-active i {
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.55);
+}
+
+@media (max-width: 720px) {
+  :root :is(.cb-page .cb-top, .vh-page .vh-top, .pd-page .pd-top, .tr-page .tr-header, .pm-page .pm-top, .dash-hero) {
+    padding: 20px 18px 22px;
+    border-radius: 24px;
+  }
+
+  :root .dash-card {
+    padding: 18px;
+    border-radius: 24px;
+  }
+
+  :root .dash-stat-num strong {
+    font-size: 1.05rem;
+  }
+
+  :root .dash-card-icon {
+    width: 52px;
+    height: 52px;
+  }
 }
 
 /* ---------- Preferencias de accesibilidad ---------- */
@@ -710,7 +986,7 @@
 
 @media (prefers-reduced-transparency: reduce) {
   :root .dash-topbar {
-    background: var(--ap-bg);
+    background: #0e0f14;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }

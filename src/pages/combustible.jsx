@@ -1,16 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   collection,
   deleteDoc,
   doc,
-  onSnapshot,
   serverTimestamp,
   setDoc,
   updateDoc,
 } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth, db } from "../db/db.js";
+import { escuchar } from "../db/escucha.js";
 import "../assets/style/conbustible.css";
 
 // Colecciones (cámbialas aquí si hace falta)
@@ -389,6 +389,7 @@ function GraficoLinea({ puntos, formato, base }) {
   const [hover, setHover] = useState(null);
   const [W, setW] = useState(640);
   const caja = useRef(null);
+  const idColor = useId();
 
   // El dibujo usa el ancho real: letras y líneas miden igual en celular y PC
   useEffect(() => {
@@ -465,9 +466,9 @@ function GraficoLinea({ puntos, formato, base }) {
       >
         <svg viewBox={`0 0 ${W} ${H}`} height={H} aria-hidden="true">
           <defs>
-            <linearGradient id="cb-degradado" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#0071e3" stopOpacity="0.2" />
-              <stop offset="1" stopColor="#0071e3" stopOpacity="0" />
+            <linearGradient id={idColor} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="currentColor" stopOpacity="0.32" />
+              <stop offset="1" stopColor="currentColor" stopOpacity="0" />
             </linearGradient>
           </defs>
 
@@ -499,7 +500,7 @@ function GraficoLinea({ puntos, formato, base }) {
             );
           })}
 
-          {area && <path className="cb-area" d={area} />}
+          {area && <path className="cb-area" d={area} style={{ fill: `url(#${idColor})` }} />}
           {reales.length > 0 && <path className="cb-line" d={ruta(reales)} fill="none" />}
           {rutaPred && <path className="cb-line cb-line-pred" d={rutaPred} fill="none" />}
 
@@ -821,7 +822,7 @@ function ControlCombustible() {
   const [refrescar, setRefrescar] = useState(0);
 
   // Todo en tiempo real (espera a que Firebase restaure la sesión)
-  useEffect(() => {
+  useLayoutEffect(() => {
     let stops = [];
 
     const stopAuth = onAuthStateChanged(auth, (user) => {
@@ -834,7 +835,7 @@ function ControlCombustible() {
       }
 
       const leer = (nombre, coleccion, clave, guardar) =>
-        onSnapshot(
+        escuchar(
           collection(db, coleccion),
           { includeMetadataChanges: true },
           (snap) => {
@@ -864,7 +865,7 @@ function ControlCombustible() {
       stops.push(leer("los consumos de combustible", COL_CONSUMO, "consumo", setConsumos));
 
       stops.push(
-        onSnapshot(
+        escuchar(
           collection(db, COL_VEHICULOS),
           (snap) =>
             setVehiculos(
@@ -1726,7 +1727,7 @@ function ControlCombustible() {
               </div>
 
               {/* Consumo en el tiempo */}
-              <section className="cb-chart-card cb-wide">
+              <section className="cb-chart-card cb-wide cb-oscura">
                 <header className="cb-chart-head">
                   <div>
                     <h3>Consumo en el tiempo</h3>

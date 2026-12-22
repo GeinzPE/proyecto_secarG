@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   addDoc,
   collection,
   deleteDoc,
   doc,
-  onSnapshot,
   orderBy,
   query,
   serverTimestamp,
@@ -14,6 +14,7 @@ import {
 } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth, db } from "../db/db.js";
+import { escuchar } from "../db/escucha.js";
 import "../assets/style/trabajadores.css";
 
 /*
@@ -528,6 +529,7 @@ function ModalQuincena({ trabajador, registros, onCerrar, onGuardar, onQuitar })
 /* ---------- Pantalla principal ---------- */
 
 function Trabajadores() {
+  const navigate = useNavigate();
   const [trabajadores, setTrabajadores] = useState([]);
   const [quincenas, setQuincenas] = useState([]);
   const [cargando, setCargando] = useState(true);
@@ -542,7 +544,7 @@ function Trabajadores() {
   const esChofer = form.cargo === "chofer";
 
   // Trabajadores y quincenas en tiempo real
-  useEffect(() => {
+  useLayoutEffect(() => {
     let stops = [];
 
     const stopAuth = onAuthStateChanged(auth, (user) => {
@@ -555,7 +557,7 @@ function Trabajadores() {
       }
 
       stops.push(
-        onSnapshot(
+        escuchar(
           query(collection(db, COL_TRABAJADORES), orderBy("creado", "desc")),
           { includeMetadataChanges: true },
           (snap) => {
@@ -576,7 +578,7 @@ function Trabajadores() {
       );
 
       stops.push(
-        onSnapshot(
+        escuchar(
           collection(db, COL_QUINCENAS),
           (snap) =>
             setQuincenas(
@@ -748,6 +750,9 @@ function Trabajadores() {
     <div className="tr-page">
       <header className="tr-header">
         <div>
+          <button type="button" className="tr-back" onClick={() => navigate("/dashboard")}>
+            ← Volver al panel
+          </button>
           <h1>Trabajadores</h1>
           <p>{hoy}</p>
         </div>

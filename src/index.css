@@ -6,17 +6,21 @@
   --fuente: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
   --fuente-placa: "Barlow Condensed", "Arial Narrow", sans-serif;
 
-  --ap-bg: #f5f5f7;
+  --ap-bg: #f3f1ec;
   --ap-surface: #ffffff;
-  --ap-ink: #1d1d1f;
-  --ap-muted: #6e6e73;
-  --ap-line: #e3e3e8;
-  --ap-fill: #f2f2f5;
-  --ap-track: #e8e8ed;
+  --ap-ink: #15161b;
+  --ap-muted: #69665f;
+  --ap-line: #e6e2d9;
+  --ap-fill: #f6f4ef;
+  --ap-track: #e8e4db;
 
-  --ap-blue: #0071e3;
-  --ap-blue-dark: #0064c8;
-  --ap-blue-soft: rgba(0, 113, 227, 0.1);
+  --ap-acento: #8a5f2c;
+  --ap-acento-dark: #6f4b20;
+  --ap-acento-soft: rgba(169, 121, 63, 0.1);
+
+  --ap-oro: #e3b964;
+  --ap-noche: radial-gradient(120% 160% at 100% 0%, rgba(227, 185, 100, 0.34), transparent 55%),
+    linear-gradient(135deg, #1c1d24, #0b0c10 70%);
 
   --ap-ok: #1a7a35;
   --ap-ok-soft: #e8f7ec;

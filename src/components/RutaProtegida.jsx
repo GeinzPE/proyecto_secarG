@@ -1,10 +1,14 @@
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
+import { auth } from "../db/db.js";
 import { asegurarFirebase } from "../db/sesion.js";
 
 function RutaProtegida({ children }) {
   const hayLogin = !!localStorage.getItem("sesion");
-  const [estado, setEstado] = useState(hayLogin ? "cargando" : "sin-sesion");
+  const [estado, setEstado] = useState(
+    // Al pasar de una pantalla a otra la sesión ya está lista: no se muestra "Cargando"
+    !hayLogin ? "sin-sesion" : auth.currentUser ? "ok" : "cargando"
+  );
 
   useEffect(() => {
     if (!hayLogin) return;

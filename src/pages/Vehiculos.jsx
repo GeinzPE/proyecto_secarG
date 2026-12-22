@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   addDoc,
   collection,
   deleteDoc,
   doc,
-  onSnapshot,
   query,
   serverTimestamp,
   Timestamp,
@@ -14,6 +13,7 @@ import {
 } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth, db } from "../db/db.js";
+import { escuchar } from "../db/escucha.js";
 import "../assets/style/Vehiculos.css";
 
 // Colección donde se guardan los vehículos
@@ -504,7 +504,7 @@ function Veiculos() {
   const [soloSinChofer, setSoloSinChofer] = useState(false);
 
   // Vehículos y choferes en tiempo real (espera a que Firebase restaure la sesión)
-  useEffect(() => {
+  useLayoutEffect(() => {
     let stops = [];
 
     const stopAuth = onAuthStateChanged(auth, (user) => {
@@ -517,7 +517,7 @@ function Veiculos() {
       }
 
       stops.push(
-        onSnapshot(
+        escuchar(
           collection(db, COLECCION),
           { includeMetadataChanges: true },
           (snap) => {
@@ -549,7 +549,7 @@ function Veiculos() {
 
       // Solo los trabajadores de tipo "chofer" aparecen para asignar a un vehículo
       stops.push(
-        onSnapshot(
+        escuchar(
           query(collection(db, "trabajadores"), where("cargo", "==", "chofer")),
           (snap) => {
             const nombres = [...new Set(snap.docs.map((d) => d.data().nombre).filter(Boolean))];

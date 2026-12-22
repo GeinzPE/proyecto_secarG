@@ -21,7 +21,7 @@
 .pm-top p { margin: 0; color: var(--ap-muted); font-size: 13px; line-height: 1.4; }
 .pm-back {
   border: 0; background: none; padding: 8px 0; min-height: 40px;
-  color: var(--ap-blue); font: inherit; font-size: 14px; cursor: pointer;
+  color: var(--ap-acento); font: inherit; font-size: 14px; cursor: pointer;
 }
 
 /* ---------- Botón ---------- */
@@ -32,7 +32,7 @@
   border-radius: 12px; padding: 10px 16px;
   font: inherit; font-weight: 600; cursor: pointer;
 }
-.pm-btn:hover { background: var(--ap-blue-dark); }
+.pm-btn:hover { background: var(--ap-acento-dark); }
 .pm-btn:active { transform: scale(.98); }
 
 /* ---------- Tarjetas ---------- */
@@ -72,7 +72,7 @@
 
 .pm-avatar {
   width: 36px; height: 36px; border-radius: 50%;
-  background: var(--ap-blue-soft); color: var(--ap-blue-dark);
+  background: var(--ap-acento-soft); color: var(--ap-acento-dark);
   display: grid; place-items: center;
   font-weight: 700; font-size: 13px; flex: none;
 }
@@ -95,10 +95,10 @@
   border-radius: 50%; background: #fff;
   box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s;
 }
-.pm-switch.is-on { background: var(--ap-blue); }
+.pm-switch.is-on { background: var(--ap-acento); }
 .pm-switch.is-on span { transform: translateX(20px); }
 .pm-switch:focus-visible, .pm-btn:focus-visible, .pm-back:focus-visible {
-  outline: 2px solid var(--ap-blue); outline-offset: 2px;
+  outline: 2px solid var(--ap-acento); outline-offset: 2px;
 }
 
 .pm-note { margin: 12px 0 0; font-size: 12px; color: var(--ap-muted); line-height: 1.4; }
@@ -110,7 +110,7 @@
   display: flex; align-items: center; justify-content: center;
   gap: 8px 12px; flex-wrap: wrap; text-align: center;
   padding: 8px 14px; padding-top: max(8px, env(safe-area-inset-top));
-  background: var(--ap-blue-dark); color: #fff; font-size: 13px;
+  background: var(--ap-acento-dark); color: #fff; font-size: 13px;
 }
 .pm-banner button {
   min-height: 32px;
@@ -162,10 +162,10 @@
   border: 1.5px solid transparent; border-radius: 14px; background: var(--ap-fill);
   font: inherit; font-size: 14px; color: var(--ap-ink);
 }
-.pm-input:focus { outline: none; background: #fff; border-color: var(--ap-blue); box-shadow: 0 0 0 4px var(--ap-blue-soft); }
+.pm-input:focus { outline: none; background: #fff; border-color: var(--ap-acento); box-shadow: 0 0 0 4px var(--ap-acento-soft); }
 .pm-checks { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 4px 0; }
 .pm-check { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--ap-ink); min-height: 32px; }
-.pm-check input { width: 20px; height: 20px; accent-color: var(--ap-blue); }
+.pm-check input { width: 20px; height: 20px; accent-color: var(--ap-acento); }
 
 .pm-alert { padding: 10px 14px; border-radius: 10px; margin-bottom: 14px; font-size: 14px; }
 .pm-alert.is-ok { background: var(--ap-ok-soft); color: var(--ap-ok); }

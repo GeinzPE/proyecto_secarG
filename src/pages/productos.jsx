@@ -2,7 +2,7 @@ import {
   memo,
   useCallback,
   useDeferredValue,
-  useEffect,
+  useEffect, useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -14,7 +14,6 @@ import {
   deleteDoc,
   doc,
   getDocs,
-  onSnapshot,
   orderBy,
   query,
   runTransaction,
@@ -24,6 +23,7 @@ import {
 } from "firebase/firestore";
 import { db } from "../db/db.js";
 import { asegurarFirebase } from "../db/sesion.js";
+import { escuchar } from "../db/escucha.js";
 import { subirImagen, borrarImagen, urlImagen } from "../db/r2.js";
 import { BannerVista } from "../hooks/usePermisos.jsx";
 import "../assets/style/productos.css";
@@ -661,7 +661,7 @@ function Historial({ p, onClose, onMover }) {
   const [limite, setLimite] = useState(30);
 
   useEffect(() => {
-    const off = onSnapshot(
+    const off = escuchar(
       query(collection(db, "productos", p.id, "movimientos"), orderBy("fecha", "desc")),
       (s) => {
         setMovs(s.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) })));
@@ -930,7 +930,7 @@ export default function Productos() {
 
   // Datos en vivo desde Firestore. Los productos se mantienen en un Map y solo
   // cambian los documentos modificados, así las tarjetas sin cambios no se redibujan.
-  useEffect(() => {
+  useLayoutEffect(() => {
     let vivo = true;
     const apagar = [];
     const mapa = new Map();
@@ -942,12 +942,12 @@ export default function Productos() {
         if (!vivo) return;
 
         apagar.push(
-          onSnapshot(
+          escuchar(
             query(collection(db, "categorias"), orderBy("nombre")),
             (s) => setCats(s.docs.map((d) => ({ id: d.id, ...d.data() }))),
             () => setError("No se pudieron cargar las categorías.")
           ),
-          onSnapshot(
+          escuchar(
             query(collection(db, "productos"), orderBy("nombre")),
             (s) => {
               let reordenar = false;

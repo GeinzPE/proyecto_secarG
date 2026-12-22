@@ -7,8 +7,8 @@
   --line: var(--ap-line);
   --field: var(--ap-fill);
 
-  --blue: var(--ap-blue);
-  --blue-soft: var(--ap-blue-soft);
+  --blue: var(--ap-acento);
+  --blue-soft: var(--ap-acento-soft);
 
   --ok: var(--ap-ok);
   --ok-soft: var(--ap-ok-soft);
@@ -149,7 +149,7 @@
 }
 
 .vh-page .vh-btn-primary:hover {
-  background: var(--ap-blue-dark);
+  background: var(--ap-acento-dark);
 }
 
 .vh-page .vh-btn-ghost {
@@ -564,7 +564,7 @@
 .vh-page .vh-spinner {
   width: 14px;
   height: 14px;
-  border: 2.5px solid rgba(0, 113, 227, 0.25);
+  border: 2.5px solid rgba(169, 121, 63, 0.25);
   border-top-color: var(--blue);
   border-radius: 50%;
   animation: vh-spin 0.8s linear infinite;
@@ -1030,7 +1030,7 @@
 }
 
 .vh-page .vh-preset:hover {
-  background: rgba(0, 113, 227, 0.18);
+  background: rgba(169, 121, 63, 0.18);
 }
 
 .vh-page .vh-dates {

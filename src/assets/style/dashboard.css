@@ -7,8 +7,8 @@
   --ink: var(--ap-ink);
   --muted: var(--ap-muted);
   --line: var(--ap-line);
-  --blue: var(--ap-blue);
-  --blue-soft: var(--ap-blue-soft);
+  --blue: var(--ap-acento);
+  --blue-soft: var(--ap-acento-soft);
 
   /* La página es su propio contenedor con scroll (PC y móvil) */
   width: 100%;
@@ -221,7 +221,7 @@
 .dash-role.is-admin {
   color: var(--blue);
   background: var(--blue-soft);
-  box-shadow: inset 0 0 0 1.5px rgba(0, 113, 227, 0.25);
+  box-shadow: inset 0 0 0 1.5px rgba(169, 121, 63, 0.25);
 }
 
 .dash-role.is-worker {

@@ -301,7 +301,7 @@ function FormUser() {
       {/* Barra superior con marca */}
       <header className="fu-top">
         <div className="fu-logo">
-          <div className="fu-mark" aria-hidden="true">SG</div>
+          <img className="fu-mark" src="/acceso-directo/logo-redondo.png" alt="" />
           <div className="fu-company">
             <strong>Secar G</strong>
             <span>S.A.C.</span>

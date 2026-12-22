@@ -2,7 +2,9 @@ Logo de Secar G para el acceso directo y el favicon.
 
 - icono-original.png  -> la imagen original (1254 x 1254).
 - icono-512.png, icono-192.png, apple-touch-icon.png -> íconos del acceso directo.
-- ../favicon.ico y ../favicon-32.png -> ícono de la pestaña del navegador.
+- logo-redondo.png -> logo del login, del panel y del primer ingreso.
+- icono-celular-512.png -> ícono que Android recorta en círculo.
+- ../favicon.ico, ../favicon-32.png y ../favicon-96.png -> ícono de la pestaña del navegador.
 
 Si cambias el logo, reemplaza icono-original.png y pide que se regeneren
 los demás tamaños (no basta con cambiar el original).

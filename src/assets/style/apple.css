@@ -787,7 +787,6 @@
   color: #fff;
 }
 
-:root .dash-mark,
 :root .dash-user-avatar {
   color: #1a1408;
   background: linear-gradient(160deg, #f2d08a, #c18f3c);
@@ -972,6 +971,35 @@
   :root .dash-card-icon {
     width: 52px;
     height: 52px;
+  }
+}
+
+/* Logo redondo de Secar G */
+:root :is(.login-mark, .fu-mark, .dash-mark) {
+  flex: none;
+  display: block;
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  background: #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgba(227, 185, 100, 0.75);
+}
+
+:root .fu-mark {
+  width: 56px;
+  height: 56px;
+}
+
+:root .dash-mark {
+  width: 44px;
+  height: 44px;
+}
+
+@media (max-width: 480px) {
+  /* En celular el logo basta: el texto no entraba completo */
+  :root .dash-brand-text {
+    display: none;
   }
 }
 

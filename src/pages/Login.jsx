@@ -216,7 +216,7 @@ function Login() {
       {/* ───── Panel de marca ───── */}
       <aside className="login-brand">
         <div className="login-logo">
-          <div className="login-mark" aria-hidden="true">SG</div>
+          <img className="login-mark" src="/acceso-directo/logo-redondo.png" alt="" />
           <div className="login-company">
             <strong>Secar G</strong>
             <span>S.A.C.</span>

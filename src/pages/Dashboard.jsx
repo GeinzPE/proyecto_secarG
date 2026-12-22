@@ -502,9 +502,7 @@ function Dashboard() {
 
       <header className="dash-topbar">
         <div className="dash-brand">
-          <span className="dash-mark">
-            <IconCaja size={18} />
-          </span>
+          <img className="dash-mark" src="/acceso-directo/logo-redondo.png" alt="" />
           <span className="dash-brand-text">Panel de control</span>
         </div>
 

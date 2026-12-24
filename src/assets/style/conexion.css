@@ -1,0 +1,116 @@
+/* Aviso de conexión (EstadoConexion.jsx) */
+.conx {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(92vw, 460px);
+  padding: 12px 18px 12px 14px;
+  border-radius: 16px;
+  color: #fff;
+  background: #1f2430;
+  box-shadow: 0 18px 40px -12px rgba(15, 20, 30, 0.55), 0 2px 6px rgba(15, 20, 30, 0.25);
+  transform: translate(-50%, -140%);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.45s cubic-bezier(0.2, 0.9, 0.25, 1.15), opacity 0.3s ease,
+    background-color 0.4s ease;
+}
+
+.conx.is-visible {
+  transform: translate(-50%, 0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.conx-sinred {
+  background: #2b2f3a;
+}
+.conx-subiendo {
+  background: #1e4fd8;
+}
+.conx-listo {
+  background: #15803d;
+}
+
+.conx-icono {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.conx-sinred .conx-icono {
+  animation: conx-latido 1.6s ease-in-out infinite;
+}
+.conx-listo .conx-icono {
+  animation: conx-salto 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.4);
+}
+
+.conx-texto {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.conx-texto strong {
+  font-size: 0.92rem;
+}
+.conx-texto small {
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+
+.conx-spin {
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: conx-girar 0.8s linear infinite;
+}
+
+/* Sin internet: la app se ve un poco apagada para que se note el modo */
+html.sin-red body {
+  transition: filter 0.4s ease;
+}
+html.sin-red .cb-card:not(.is-pending),
+html.sin-red .dash-card {
+  filter: saturate(0.75);
+}
+
+@keyframes conx-latido {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(255, 255, 255, 0);
+  }
+}
+@keyframes conx-salto {
+  from {
+    transform: scale(0.4);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes conx-girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .conx,
+  .conx-icono {
+    transition: none;
+    animation: none !important;
+  }
+}

@@ -8,6 +8,8 @@ import {
   setDoc,
   updateDoc,
 } from "firebase/firestore";
+import { useEnLinea } from "../components/EstadoConexion.jsx";
+import { exportarPDF, exportarWord } from "../db/exportar.js";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth, db } from "../db/db.js";
 import { escuchar } from "../db/escucha.js";
@@ -383,6 +385,34 @@ function curva(pts) {
     )} ${f(pts[i + 1].x)} ${f(pts[i + 1].y)}`;
   }
   return d;
+}
+
+// Franja de estado de una tarjeta: guardando, guardado sin internet o recién sincronizado
+function EstadoTarjeta({ pendiente, sincronizado, enLinea }) {
+  if (pendiente && !enLinea)
+    return (
+      <div className="cb-saving is-local">
+        <span className="cb-local-dot" />
+        Guardado en este equipo · se subirá al volver el internet
+      </div>
+    );
+  if (pendiente)
+    return (
+      <div className="cb-saving">
+        <span className="cb-spinner" />
+        Guardando…
+      </div>
+    );
+  if (sincronizado)
+    return (
+      <div className="cb-saving is-synced">
+        <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4.5 10.5l3.5 3.5 7.5-8" />
+        </svg>
+        Sincronizado con la nube
+      </div>
+    );
+  return null;
 }
 
 function GraficoLinea({ puntos, formato, base }) {
@@ -821,6 +851,27 @@ function ControlCombustible() {
   const [estadoAn, setEstadoAn] = useState("idle"); // idle | cargando | ok | error
   const [refrescar, setRefrescar] = useState(0);
 
+  // Modo sin conexión: qué registros acaban de subirse a la nube (para el destello verde)
+  const enLinea = useEnLinea();
+  const [sincronizados, setSincronizados] = useState(() => new Set());
+  const pendPrev = useRef(new Set());
+  useEffect(() => {
+    const todos = [...viajes, ...consumos];
+    const ahora = new Set(todos.filter((r) => r.pendiente).map((r) => r.id));
+    const existe = new Set(todos.map((r) => r.id));
+    const subidos = [...pendPrev.current].filter((id) => !ahora.has(id) && existe.has(id));
+    pendPrev.current = ahora;
+    if (!subidos.length) return;
+    setSincronizados((s) => new Set([...s, ...subidos]));
+    setTimeout(() => {
+      setSincronizados((s) => {
+        const n = new Set(s);
+        subidos.forEach((id) => n.delete(id));
+        return n;
+      });
+    }, 2800);
+  }, [viajes, consumos]);
+
   // Todo en tiempo real (espera a que Firebase restaure la sesión)
   useLayoutEffect(() => {
     let stops = [];
@@ -1211,6 +1262,71 @@ function ControlCombustible() {
       return textos.filter(Boolean).some((t) => String(t).toLowerCase().includes(b));
     });
   }, [base, tab, busqueda, filtro, hoyTexto, pasaBase]);
+
+  /* ---------- Exportar a PDF / Word (lo que se ve en la lista) ---------- */
+  const [exportando, setExportando] = useState("");
+  const armarReporte = () => {
+    const partes = [];
+    if (desde || hasta) partes.push(`Del ${desde ? aTexto(desde) : "inicio"} al ${hasta ? aTexto(hasta) : "hoy"}`);
+    else partes.push("Todas las fechas");
+    if (placasSel.length) partes.push(`Placas: ${placasSel.join(", ")}`);
+    if (filtro !== "todos") partes.push(`Filtro: ${filtro === "hoy" ? "Hoy" : tipoFlete(filtro)?.label || filtro}`);
+    if (busqueda.trim()) partes.push(`Búsqueda: "${busqueda.trim()}"`);
+    const fechaArchivo = hoyISO();
+
+    if (tab === "viaje") {
+      const peso = filtrados.reduce((a, r) => a + num(r.peso?.total), 0);
+      return {
+        titulo: "Registros de viaje",
+        subtitulo: `${filtrados.length} registros · ${partes.join(" · ")}`,
+        archivo: `registros-de-viaje_${fechaArchivo}`,
+        columnas: ["Fecha", "Hora", "Placa", "Chofer", "Guía", "Flete", "Campo", "Peso (tn)"],
+        filas: filtrados.map((r) => [
+          r.fecha || "",
+          r.hora || "",
+          r.n_carro || "",
+          r.chofer || "",
+          r.nguia || "",
+          tipoFlete(r.flete)?.label || "—",
+          [r.campo?.cod_campo, r.campo?.nombre].filter(Boolean).join(" · "),
+          fmt(r.peso?.total),
+        ]),
+        totales: ["", "", "", "", "", "", `${filtrados.length} viajes`, fmt(peso)],
+        alinearDerecha: [7],
+      };
+    }
+    const gal = filtrados.reduce((a, r) => a + num(r.galones), 0);
+    const tot = filtrados.reduce((a, r) => a + num(r.total), 0);
+    return {
+      titulo: "Consumos de combustible",
+      subtitulo: `${filtrados.length} registros · ${partes.join(" · ")}`,
+      archivo: `consumos-de-combustible_${fechaArchivo}`,
+      columnas: ["Fecha", "Hora", "Placa", "Chofer", "Precio galón", "Galones", "Total pagado"],
+      filas: filtrados.map((r) => [
+        r.fecha || "",
+        r.hora || "",
+        r.n_carro || "",
+        r.chofer || "",
+        fmtSoles(r.precio_galon),
+        fmt(r.galones),
+        fmtSoles(r.total),
+      ]),
+      totales: ["", "", "", "", "Total", fmt(gal), fmtSoles(tot)],
+      alinearDerecha: [4, 5, 6],
+    };
+  };
+  const exportar = async (tipo) => {
+    if (!filtrados.length || exportando) return;
+    setExportando(tipo);
+    try {
+      const rep = armarReporte();
+      await (tipo === "pdf" ? exportarPDF(rep) : exportarWord(rep));
+    } catch (e) {
+      alertar(e);
+    } finally {
+      setExportando("");
+    }
+  };
 
   // Sumas de los consumos que se están viendo
   const sumas = useMemo(() => {
@@ -1622,6 +1738,31 @@ function ControlCombustible() {
               </button>
             )}
           </div>
+
+          {tab !== "graficos" && (
+            <div className="cb-export" role="group" aria-label="Exportar lo que se ve">
+              <button
+                type="button"
+                className="cb-btn cb-btn-ghost cb-export-btn is-pdf"
+                onClick={() => exportar("pdf")}
+                disabled={!filtrados.length || !!exportando}
+                title="Descargar en PDF lo que se ve en la lista"
+              >
+                {exportando === "pdf" ? <span className="cb-spinner" /> : <span className="cb-export-tag">PDF</span>}
+                Exportar PDF
+              </button>
+              <button
+                type="button"
+                className="cb-btn cb-btn-ghost cb-export-btn is-word"
+                onClick={() => exportar("word")}
+                disabled={!filtrados.length || !!exportando}
+                title="Descargar en Word lo que se ve en la lista"
+              >
+                {exportando === "word" ? <span className="cb-spinner" /> : <span className="cb-export-tag">W</span>}
+                Exportar Word
+              </button>
+            </div>
+          )}
         </div>
 
         {/* ---------- Placas como botones ---------- */}
@@ -2040,14 +2181,15 @@ function ControlCombustible() {
                   key={r.id}
                   className={`cb-card is-${tipo ? tipo.id : "none"} ${
                     r.pendiente ? "is-pending" : ""
+                  } ${r.pendiente && !enLinea ? "is-local" : ""} ${
+                    sincronizados.has(r.id) ? "is-synced" : ""
                   }`}
                 >
-                  {r.pendiente && (
-                    <div className="cb-saving">
-                      <span className="cb-spinner" />
-                      Guardando…
-                    </div>
-                  )}
+                  <EstadoTarjeta
+                    pendiente={r.pendiente}
+                    sincronizado={sincronizados.has(r.id)}
+                    enLinea={enLinea}
+                  />
 
                   <div className="cb-card-head">
                     <span className="cb-plate">
@@ -2144,13 +2286,17 @@ function ControlCombustible() {
         ) : (
           <ul className="cb-list">
             {filtrados.map((r) => (
-              <li key={r.id} className={`cb-card is-consumo ${r.pendiente ? "is-pending" : ""}`}>
-                {r.pendiente && (
-                  <div className="cb-saving">
-                    <span className="cb-spinner" />
-                    Guardando…
-                  </div>
-                )}
+              <li
+                key={r.id}
+                className={`cb-card is-consumo ${r.pendiente ? "is-pending" : ""} ${
+                  r.pendiente && !enLinea ? "is-local" : ""
+                } ${sincronizados.has(r.id) ? "is-synced" : ""}`}
+              >
+                <EstadoTarjeta
+                  pendiente={r.pendiente}
+                  sincronizado={sincronizados.has(r.id)}
+                  enLinea={enLinea}
+                />
 
                 <div className="cb-card-head">
                   <span className="cb-plate">

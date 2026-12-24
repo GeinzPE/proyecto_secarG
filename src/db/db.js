@@ -2,7 +2,12 @@
   import { initializeApp } from "firebase/app";
   import { getAnalytics } from "firebase/analytics";
   import { getAuth, GoogleAuthProvider } from "firebase/auth";
-  import { getFirestore } from "firebase/firestore";
+  import {
+    getFirestore,
+    initializeFirestore,
+    persistentLocalCache,
+    persistentMultipleTabManager,
+  } from "firebase/firestore";
   // Import the functions you need from the SDKs you need
   // TODO: Add SDKs for Firebase products that you want to use
   // https://firebase.google.com/docs/web/setup#available-libraries
@@ -27,5 +32,17 @@
   export const auth = getAuth(app);
   export const provider = new GoogleAuthProvider();
 
-  // Firestore
-  export const db = getFirestore(app);
+  // Firestore con memoria local (IndexedDB): si se corta el internet, lo que se
+  // registra se guarda en este equipo y se sube solo cuando vuelve la conexión.
+  // También deja ver los últimos datos aunque se abra la app sin internet.
+  function crearDb() {
+    try {
+      return initializeFirestore(app, {
+        localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+      });
+    } catch (e) {
+      console.warn("Sin memoria local de Firestore:", e);
+      return getFirestore(app);
+    }
+  }
+  export const db = crearDb();

@@ -9,11 +9,13 @@ import ControlCombustible from "./pages/combustible";
 import Productos from "./pages/Productos";
 import Permisos from "./pages/Permisos";
 import RutaProtegida from "./components/RutaProtegida.jsx";
+import EstadoConexion from "./components/EstadoConexion.jsx";
 import { ModuloProtegido } from "./hooks/usePermisos.jsx";
 
 function App() {
   return (
     <BrowserRouter>
+      <EstadoConexion />
       <Routes>
         {/* Pública */}
         <Route path="/" element={<Login />} />

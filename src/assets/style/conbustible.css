@@ -439,6 +439,43 @@
 
 /* Desde / Hasta */
 
+.cb-export {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.cb-export-btn {
+  gap: 8px;
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+.cb-export-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px -10px rgba(20, 24, 35, 0.45);
+}
+.cb-export-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.cb-export-tag {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 5px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #fff;
+}
+.is-pdf .cb-export-tag {
+  background: #dc2626;
+}
+.is-word .cb-export-tag {
+  background: #2563eb;
+}
+
 .cb-dates {
   display: flex;
   align-items: center;
@@ -694,6 +731,73 @@
   font-weight: 700;
   color: var(--blue);
   background: var(--blue-soft);
+}
+
+/* Sin internet: la tarjeta queda "en sombra" hasta que se sube */
+.cb-card.is-local {
+  outline: 2px dashed #8a8f9c;
+  box-shadow: 0 14px 30px -14px rgba(20, 24, 35, 0.45);
+  opacity: 0.92;
+  animation: cb-pop 0.25s ease-out, cb-sombra 2.4s ease-in-out infinite;
+}
+
+.cb-saving.is-local {
+  color: #3c4150;
+  background: repeating-linear-gradient(-45deg, #eceef3 0 10px, #f5f6f9 10px 20px);
+  background-size: 200% 100%;
+  animation: cb-rayas 6s linear infinite;
+}
+
+.cb-local-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #f59e0b;
+  box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.6);
+  animation: cb-punto 1.4s ease-out infinite;
+}
+
+/* Recién subido a la nube: destello verde */
+.cb-card.is-synced {
+  outline: 2px solid #16a34a;
+  outline-offset: -2px;
+  animation: cb-destello 1.2s ease-out;
+}
+
+.cb-saving.is-synced {
+  color: #15803d;
+  background: #dcfce7;
+  animation: cb-drop 0.3s ease-out;
+}
+
+@keyframes cb-sombra {
+  50% {
+    box-shadow: 0 6px 16px -10px rgba(20, 24, 35, 0.35);
+  }
+}
+@keyframes cb-rayas {
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes cb-punto {
+  to {
+    box-shadow: 0 0 0 8px rgba(245, 158, 11, 0);
+  }
+}
+@keyframes cb-destello {
+  0% {
+    box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.55);
+    transform: scale(0.985);
+  }
+  60% {
+    box-shadow: 0 0 0 12px rgba(22, 163, 74, 0);
+    transform: scale(1.01);
+  }
+  100% {
+    box-shadow: none;
+    transform: none;
+  }
 }
 
 .cb-spinner {
